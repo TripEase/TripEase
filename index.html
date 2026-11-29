@@ -4,14 +4,97 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TripEase</title>
+    <title>TripEase AI</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-    <h1>Welcome to TripEase!</h1>
-    <p>Your Smart Travel Planning Partner.</p>
+    <div class="app-container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon">✈️</div>
+                <h2>TripEase AI</h2>
+            </div>
+
+            <button class="new-chat">＋ New chat</button>
+
+            <h4>RECENT CHATS</h4>
+            <p class="no-chats">No chats yet</p>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="main-content">
+
+            <header class="top-header">
+                <div class="avatar">✈️</div>
+                <div>
+                    <h2>TripEase AI</h2>
+                    <span class="online">● Online</span>
+                </div>
+            </header>
+
+            <section class="welcome-section">
+
+                <div class="welcome-avatar">✈️</div>
+
+                <h1>Hi, I'm <span>TripEase AI</span> ✈️</h1>
+
+                <p>
+                    Your personalized travel guide.
+                    Tell me what you love and I'll suggest
+                    destinations, show you photos and
+                    build a custom itinerary.
+                </p>
+
+                <div class="suggestion-grid">
+
+                    <button class="suggestion-card">
+                        🏖️
+                        <strong>Beach getaway</strong>
+                        <small>Recommend relaxing beach destinations for me</small>
+                    </button>
+
+                    <button class="suggestion-card">
+                        ⛰️
+                        <strong>Adventure trip</strong>
+                        <small>Hiking, nature and outdoor thrills</small>
+                    </button>
+
+                    <button class="suggestion-card">
+                        🏛️
+                        <strong>Culture & food</strong>
+                        <small>Cities full of history and flavor</small>
+                    </button>
+
+                    <button class="suggestion-card">
+                        💳
+                        <strong>Budget travel</strong>
+                        <small>Great places that won't break the bank</small>
+                    </button>
+
+                </div>
+
+                <div class="chat-input">
+                    <input
+                        type="text"
+                        placeholder="Tell me about your dream trip..."
+                    >
+                    <button>↑</button>
+                </div>
+
+                <small class="disclaimer">
+                    TripEase AI can make mistakes.
+                </small>
+
+            </section>
+
+        </main>
+
+    </div>
 
     <script src="js/script.js"></script>
+
 </body>
 </html>
