@@ -1,69 +1,25 @@
 
-// TRIPEASE AI - BASIC INTERACTIONS
+/* =================================
+   TRIPEASE AI
+   Basic trip planner interaction
+================================= */
 
-const chatInput = document.querySelector(".chat-input input");
-const sendButton = document.querySelector(".chat-input button");
-const newChatButton = document.querySelector(".new-chat");
-const suggestionCards = document.querySelectorAll(".suggestion-card");
-const welcomeSection = document.querySelector(".welcome-section");
+const plannerForm = document.getElementById("quickPlannerForm");
+const destinationInput = document.getElementById("destinationInput");
 
-// Create a chat messages area
-const messages = document.createElement("div");
-messages.className = "messages";
-messages.style.textAlign = "left";
-messages.style.marginTop = "25px";
+if (plannerForm && destinationInput) {
+    plannerForm.addEventListener("submit", function (event) {
+        event.preventDefault();
 
-welcomeSection.insertBefore(
-    messages,
-    document.querySelector(".chat-input")
-);
+        const destination = destinationInput.value.trim();
 
-// Select a travel suggestion
-suggestionCards.forEach((card) => {
-    card.addEventListener("click", () => {
-        const title = card.querySelector("strong").textContent;
-        chatInput.value = "I want a " + title.toLowerCase() + ".";
-        chatInput.focus();
+        if (!destination) {
+            destinationInput.focus();
+            return;
+        }
+
+        alert(
+            `Great choice! Your trip to ${destination} is ready to plan. More trip-planning features are coming soon!`
+        );
     });
-});
-
-// Send a message
-function sendMessage() {
-    const message = chatInput.value.trim();
-
-    if (message === "") {
-        alert("Please tell me about your dream trip!");
-        return;
-    }
-
-    const messageBubble = document.createElement("p");
-    messageBubble.textContent = message;
-
-    messageBubble.style.background = "#4169e1";
-    messageBubble.style.color = "white";
-    messageBubble.style.padding = "14px";
-    messageBubble.style.borderRadius = "15px";
-    messageBubble.style.marginBottom = "12px";
-
-    messages.appendChild(messageBubble);
-
-    chatInput.value = "";
-    chatInput.focus();
 }
-
-// Send button
-sendButton.addEventListener("click", sendMessage);
-
-// Press Enter to send
-chatInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-        sendMessage();
-    }
-});
-
-// Start a new chat
-newChatButton.addEventListener("click", () => {
-    messages.innerHTML = "";
-    chatInput.value = "";
-    chatInput.focus();
-});
