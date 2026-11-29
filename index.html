@@ -4,97 +4,138 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TripEase AI</title>
+
+    <meta name="description" content="Plan smarter journeys with TripEase AI. Personalized travel itineraries and budget-friendly travel planning for everyone.">
+    <meta name="theme-color" content="#101c32">
+
+    <title>TripEase AI | Your Journey, Simplified</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="css/style.css">
+    <script src="js/script.js" defer></script>
 </head>
+
 <body>
 
-    <div class="app-container">
+<header class="header">
+    <a href="#home" class="brand" aria-label="TripEase AI home">
+        <span class="brand-mark" aria-hidden="true">✈</span>
+        <span>TripEase<span class="brand-accent"> AI</span></span>
+    </a>
 
-        <!-- Sidebar -->
-        <aside class="sidebar">
-            <div class="logo">
-                <div class="logo-icon">✈️</div>
-                <h2>TripEase AI</h2>
-            </div>
+    <nav class="navigation" aria-label="Main navigation">
+        <a href="#home" aria-current="page">Home</a>
+        <a href="#planner">Plan a Trip</a>
+        <a href="#about">About</a>
+    </nav>
 
-            <button class="new-chat">＋ New chat</button>
+    <a href="#planner" class="header-button">Get started</a>
+</header>
 
-            <h4>RECENT CHATS</h4>
-            <p class="no-chats">No chats yet</p>
-        </aside>
+<main id="home">
 
-        <!-- Main Chat Area -->
-        <main class="main-content">
+    <section class="hero">
+        <div class="hero-content">
 
-            <header class="top-header">
-                <div class="avatar">✈️</div>
-                <div>
-                    <h2>TripEase AI</h2>
-                    <span class="online">● Online</span>
-                </div>
-            </header>
+            <span class="eyebrow">
+                YOUR PERSONAL AI TRAVEL COMPANION
+            </span>
 
-            <section class="welcome-section">
+            <h1>
+                Your journey.<br>
+                <span>Your way.</span>
+            </h1>
 
-                <div class="welcome-avatar">✈️</div>
+            <p class="hero-description">
+                Discover new places, create personalized itineraries,
+                and plan your next adventure with confidence.
+                Less time planning. More time exploring.
+            </p>
 
-                <h1>Hi, I'm <span>TripEase AI</span> ✈️</h1>
+            <form class="planner-form" id="quickPlannerForm">
+                <label for="destinationInput">
+                    Where would you like to go?
+                </label>
 
-                <p>
-                    Your personalized travel guide.
-                    Tell me what you love and I'll suggest
-                    destinations, show you photos and
-                    build a custom itinerary.
-                </p>
+                <div class="input-wrapper">
+                    <span aria-hidden="true">⌖</span>
 
-                <div class="suggestion-grid">
-
-                    <button class="suggestion-card">
-                        🏖️
-                        <strong>Beach getaway</strong>
-                        <small>Recommend relaxing beach destinations for me</small>
-                    </button>
-
-                    <button class="suggestion-card">
-                        ⛰️
-                        <strong>Adventure trip</strong>
-                        <small>Hiking, nature and outdoor thrills</small>
-                    </button>
-
-                    <button class="suggestion-card">
-                        🏛️
-                        <strong>Culture & food</strong>
-                        <small>Cities full of history and flavor</small>
-                    </button>
-
-                    <button class="suggestion-card">
-                        💳
-                        <strong>Budget travel</strong>
-                        <small>Great places that won't break the bank</small>
-                    </button>
-
-                </div>
-
-                <div class="chat-input">
                     <input
                         type="text"
-                        placeholder="Tell me about your dream trip..."
+                        id="destinationInput"
+                        name="destination"
+                        placeholder="Enter a city or destination"
+                        autocomplete="off"
+                        required
                     >
-                    <button>↑</button>
                 </div>
 
-                <small class="disclaimer">
-                    TripEase AI can make mistakes.
-                </small>
+                <button type="submit" class="primary-button">
+                    Plan my trip
+                    <span aria-hidden="true">→</span>
+                </button>
+            </form>
 
-            </section>
+            <p class="hero-note">
+                ✦ Personalized for your interests, schedule, and budget.
+            </p>
 
-        </main>
+        </div>
 
-    </div>
+        <div class="hero-art" aria-hidden="true">
+            <div class="art-circle circle-one"></div>
+            <div class="art-circle circle-two"></div>
+            <div class="art-plane">✈</div>
+            <span class="art-star star-one">✦</span>
+            <span class="art-star star-two">✧</span>
+            <span class="art-star star-three">✦</span>
+        </div>
+    </section>
 
-    <script src="js/script.js"></script>
+    <section class="about-section" id="about">
+
+        <p class="section-eyebrow">TRAVEL, MADE SIMPLER</p>
+
+        <h2>Everything starts with your journey.</h2>
+
+        <p>
+            Whether you're exploring on a budget, making the most
+            of your vacation days, or planning a family getaway,
+            TripEase helps you plan with ease.
+        </p>
+
+        <div class="benefits">
+
+            <div class="benefit">
+                <span aria-hidden="true">✧</span>
+                <strong>Personalized plans</strong>
+            </div>
+
+            <div class="benefit">
+                <span aria-hidden="true">◎</span>
+                <strong>Budget-aware travel</strong>
+            </div>
+
+            <div class="benefit">
+                <span aria-hidden="true">♡</span>
+                <strong>Travel for everyone</strong>
+            </div>
+
+        </div>
+    </section>
+
+</main>
+
+<footer class="footer">
+    <a href="#home" class="footer-brand">TripEase AI</a>
+
+    <p>Travel thoughtfully. Explore freely.</p>
+
+    <p>© 2026 TripEase. All rights reserved.</p>
+</footer>
 
 </body>
 </html>
