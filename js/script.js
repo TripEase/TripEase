@@ -1,175 +1,69 @@
 
-// ==============================
-// TRIPEASE TRIP PLANNER
-// Front-end demonstration
-// ==============================
+// TRIPEASE AI - BASIC INTERACTIONS
 
-const tripForm = document.getElementById("tripForm");
-const itineraryResult = document.getElementById("itineraryResult");
+const chatInput = document.querySelector(".chat-input input");
+const sendButton = document.querySelector(".chat-input button");
+const newChatButton = document.querySelector(".new-chat");
+const suggestionCards = document.querySelectorAll(".suggestion-card");
+const welcomeSection = document.querySelector(".welcome-section");
 
-const startDateInput = document.getElementById("startDate");
-const endDateInput = document.getElementById("endDate");
+// Create a chat messages area
+const messages = document.createElement("div");
+messages.className = "messages";
+messages.style.textAlign = "left";
+messages.style.marginTop = "25px";
 
-// Prevent selecting dates in the past.
-const today = new Date();
-const localToday = new Date(
-    today.getTime() - today.getTimezoneOffset() * 60000
-).toISOString().split("T")[0];
+welcomeSection.insertBefore(
+    messages,
+    document.querySelector(".chat-input")
+);
 
-startDateInput.min = localToday;
-endDateInput.min = localToday;
+// Select a travel suggestion
+suggestionCards.forEach((card) => {
+    card.addEventListener("click", () => {
+        const title = card.querySelector("strong").textContent;
+        chatInput.value = "I want a " + title.toLowerCase() + ".";
+        chatInput.focus();
+    });
+});
 
-// Keep the end date on or after the start date.
-startDateInput.addEventListener("change", () => {
-    endDateInput.min = startDateInput.value;
+// Send a message
+function sendMessage() {
+    const message = chatInput.value.trim();
 
-    if (
-        endDateInput.value &&
-        endDateInput.value < startDateInput.value
-    ) {
-        endDateInput.value = "";
+    if (message === "") {
+        alert("Please tell me about your dream trip!");
+        return;
+    }
+
+    const messageBubble = document.createElement("p");
+    messageBubble.textContent = message;
+
+    messageBubble.style.background = "#4169e1";
+    messageBubble.style.color = "white";
+    messageBubble.style.padding = "14px";
+    messageBubble.style.borderRadius = "15px";
+    messageBubble.style.marginBottom = "12px";
+
+    messages.appendChild(messageBubble);
+
+    chatInput.value = "";
+    chatInput.focus();
+}
+
+// Send button
+sendButton.addEventListener("click", sendMessage);
+
+// Press Enter to send
+chatInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        sendMessage();
     }
 });
 
-// Handle trip form submission.
-tripForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-
-    const destination = document
-        .getElementById("destination")
-        .value.trim();
-
-    const startDate = startDateInput.value;
-    const endDate = endDateInput.value;
-
-    const budget = Number(
-        document.getElementById("budget").value
-    );
-
-    const interests = document.getElementById("interests").value;
-
-    if (!destination || !startDate || !endDate || !interests) {
-        showMessage("Please complete all the required fields.");
-        return;
-    }
-
-    if (new Date(endDate) < new Date(startDate)) {
-        showMessage("Your end date must be on or after your start date.");
-        return;
-    }
-
-    if (!Number.isFinite(budget) || budget <= 0) {
-        showMessage("Please enter a valid budget greater than zero.");
-        return;
-    }
-
-    const numberOfDays =
-        Math.round(
-            (new Date(endDate + "T00:00:00") -
-             new Date(startDate + "T00:00:00")) /
-             (1000 * 60 * 60 * 24)
-        ) + 1;
-
-    createItinerary(
-        destination,
-        startDate,
-        endDate,
-        budget,
-        interests,
-        numberOfDays
-    );
+// Start a new chat
+newChatButton.addEventListener("click", () => {
+    messages.innerHTML = "";
+    chatInput.value = "";
+    chatInput.focus();
 });
-
-// Display a simple message.
-function showMessage(message) {
-    itineraryResult.hidden = false;
-    itineraryResult.innerHTML = "";
-
-    const heading = document.createElement("h3");
-    heading.textContent = "Let's check your trip";
-
-    const paragraph = document.createElement("p");
-    paragraph.textContent = message;
-
-    itineraryResult.append(heading, paragraph);
-    itineraryResult.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-    });
-}
-
-// Create a sample itinerary preview.
-function createItinerary(
-    destination,
-    startDate,
-    endDate,
-    budget,
-    interests,
-    numberOfDays
-) {
-    const dailyBudget = budget / numberOfDays;
-
-    const formattedBudget = new Intl.NumberFormat("en-PH", {
-        style: "currency",
-        currency: "PHP",
-        maximumFractionDigits: 0
-    }).format(budget);
-
-    const formattedDailyBudget = new Intl.NumberFormat("en-PH", {
-        style: "currency",
-        currency: "PHP",
-        maximumFractionDigits: 0
-    }).format(dailyBudget);
-
-    itineraryResult.hidden = false;
-    itineraryResult.innerHTML = "";
-
-    const heading = document.createElement("h3");
-    heading.textContent = "Your trip overview is ready! ✦";
-
-    const destinationText = document.createElement("p");
-    destinationText.textContent = "Destination: " + destination;
-
-    const dateText = document.createElement("p");
-    dateText.textContent =
-        "Travel dates: " + startDate + " to " + endDate;
-
-    const daysText = document.createElement("p");
-    daysText.textContent =
-        "Duration: " + numberOfDays +
-        (numberOfDays === 1 ? " day" : " days");
-
-    const budgetText = document.createElement("p");
-    budgetText.textContent = "Total budget: " + formattedBudget;
-
-    const dailyText = document.createElement("p");
-    dailyText.textContent =
-        "Suggested daily budget: " + formattedDailyBudget;
-
-    const interestText = document.createElement("p");
-    interestText.textContent = "Your interest: " + interests;
-
-    const notice = document.createElement("p");
-    notice.className = "result-notice";
-    notice.textContent =
-        "This is a TripEase planning preview. Actual attractions, " +
-        "routes, schedules, and local prices are not yet connected. " +
-        "The live AI itinerary and verified cost recommendations " +
-        "will require a future AI and travel-data integration.";
-
-    itineraryResult.append(
-        heading,
-        destinationText,
-        dateText,
-        daysText,
-        budgetText,
-        dailyText,
-        interestText,
-        notice
-    );
-
-    itineraryResult.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-    });
-}
