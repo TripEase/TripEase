@@ -4,97 +4,148 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TripEase AI</title>
+
+    <title>TripEase AI | Your Personal Travel Planner</title>
+
+    <meta name="description" content="Plan smarter trips with TripEase AI. Discover destinations, explore experiences, manage your travel budget, and create personalized itineraries.">
+
     <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
 
-    <div class="app-container">
+<div class="app-container">
 
-        <!-- Sidebar -->
-        <aside class="sidebar">
-            <div class="logo">
-                <div class="logo-icon">✈️</div>
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <div class="logo-icon">✈️</div>
+            <h2>TripEase AI</h2>
+        </div>
+
+        <button class="new-chat">
+            ＋ New trip
+        </button>
+
+        <h4>RECENT TRIPS</h4>
+
+        <p class="no-chats">No trips yet</p>
+
+    </aside>
+
+
+    <!-- MAIN APPLICATION -->
+    <main class="main-content">
+
+        <!-- TOP HEADER -->
+        <header class="top-header">
+
+            <div class="avatar">🤖</div>
+
+            <div>
                 <h2>TripEase AI</h2>
+                <span class="online">● Online</span>
             </div>
 
-            <button class="new-chat">＋ New chat</button>
+        </header>
 
-            <h4>RECENT CHATS</h4>
-            <p class="no-chats">No chats yet</p>
-        </aside>
 
-        <!-- Main Chat Area -->
-        <main class="main-content">
+        <!-- WELCOME SECTION -->
+        <section class="welcome-section">
 
-            <header class="top-header">
-                <div class="avatar">✈️</div>
-                <div>
-                    <h2>TripEase AI</h2>
-                    <span class="online">● Online</span>
-                </div>
-            </header>
+            <div class="welcome-avatar">🤖</div>
 
-            <section class="welcome-section">
+            <h1>
+                Hi, I'm <span>TripEase AI</span> ✈️
+            </h1>
 
-                <div class="welcome-avatar">✈️</div>
+            <p>
+                Your personal travel-planning assistant.
+                Tell me your destination, travel dates,
+                budget and interests. I'll help you discover
+                amazing places and create a personalized
+                travel itinerary just for you.
+            </p>
 
-                <h1>Hi, I'm <span>TripEase AI</span> ✈️</h1>
 
-                <p>
-                    Your personalized travel guide.
-                    Tell me what you love and I'll suggest
-                    destinations, show you photos and
-                    build a custom itinerary.
-                </p>
+            <!-- TRAVEL SUGGESTIONS -->
+            <div class="suggestion-grid">
 
-                <div class="suggestion-grid">
+                <button class="suggestion-card">
+                    🏖️
 
-                    <button class="suggestion-card">
-                        🏖️
-                        <strong>Beach getaway</strong>
-                        <small>Recommend relaxing beach destinations for me</small>
-                    </button>
+                    <strong>Beach escapes</strong>
 
-                    <button class="suggestion-card">
-                        ⛰️
-                        <strong>Adventure trip</strong>
-                        <small>Hiking, nature and outdoor thrills</small>
-                    </button>
+                    <small>
+                        Explore Palawan, Boracay and Siargao
+                    </small>
+                </button>
 
-                    <button class="suggestion-card">
-                        🏛️
-                        <strong>Culture & food</strong>
-                        <small>Cities full of history and flavor</small>
-                    </button>
 
-                    <button class="suggestion-card">
-                        💳
-                        <strong>Budget travel</strong>
-                        <small>Great places that won't break the bank</small>
-                    </button>
+                <button class="suggestion-card">
+                    ⛰️
 
-                </div>
+                    <strong>Adventure trips</strong>
 
-                <div class="chat-input">
-                    <input
-                        type="text"
-                        placeholder="Tell me about your dream trip..."
-                    >
-                    <button>↑</button>
-                </div>
+                    <small>
+                        Discover mountains, nature and outdoor activities
+                    </small>
+                </button>
 
-                <small class="disclaimer">
-                    TripEase AI can make mistakes.
-                </small>
 
-            </section>
+                <button class="suggestion-card">
+                    🏛️
 
-        </main>
+                    <strong>Culture & food</strong>
 
-    </div>
+                    <small>
+                        Experience local heritage and Filipino cuisine
+                    </small>
+                </button>
 
-    <script src="js/script.js"></script>
+
+                <button class="suggestion-card">
+                    💰
+
+                    <strong>Budget-friendly trips</strong>
+
+                    <small>
+                        Find destinations that fit your travel budget
+                    </small>
+                </button>
+
+            </div>
+
+
+            <!-- CHAT INPUT -->
+            <div class="chat-input">
+
+                <input
+                    type="text"
+                    placeholder="e.g. Plan a 4-day trip to Palawan for ₱15,000..."
+                    aria-label="Describe your dream trip"
+                >
+
+                <button aria-label="Send message">
+                    ↑
+                </button>
+
+            </div>
+
+
+            <small class="disclaimer">
+                TripEase AI can make mistakes.
+                Verify travel prices and booking details.
+            </small>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script src="js/script.js"></script>
 
 </body>
 </html>
