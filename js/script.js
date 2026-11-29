@@ -1,257 +1,194 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    const tripForm = document.getElementById("tripForm");
-    const resultArea = document.getElementById("itineraryResult");
-    const destinationInput = document.getElementById("destination");
+    const chatForm = document.getElementById("chatForm");
+    const messageInput = document.getElementById("messageInput");
+    const messagesContainer = document.getElementById("messagesContainer");
+    const welcomeScreen = document.getElementById("welcomeScreen");
+    const sendButton = document.getElementById("sendButton");
 
-    // Set the earliest selectable departure date to today.
-    const today = new Date();
-    const todayString = [
-        today.getFullYear(),
-        String(today.getMonth() + 1).padStart(2, "0"),
-        String(today.getDate()).padStart(2, "0")
-    ].join("-");
+    const newChatButton = document.getElementById("newChatButton");
+    const mobileNewChat = document.getElementById("mobileNewChat");
+    const sidebar = document.getElementById("sidebar");
+    const openSidebar = document.getElementById("openSidebar");
+    const closeSidebar = document.getElementById("closeSidebar");
 
-    const startDateInput = document.getElementById("startDate");
-    const endDateInput = document.getElementById("endDate");
+    // ADD A MESSAGE TO THE CHAT
+    function addMessage(message, sender) {
+        const messageRow = document.createElement("div");
+        messageRow.className = "chat-message " + sender;
 
-    startDateInput.min = todayString;
-    endDateInput.min = todayString;
-
-    startDateInput.addEventListener("change", function () {
-        endDateInput.min = startDateInput.value;
-
-        if (endDateInput.value && endDateInput.value < startDateInput.value) {
-            endDateInput.value = startDateInput.value;
-        }
-    });
-
-    // Destination cards automatically fill in the planner.
-    document.querySelectorAll("[data-destination]").forEach(function (link) {
-        link.addEventListener("click", function () {
-            destinationInput.value = this.dataset.destination;
-        });
-    });
-
-    // Sample activities for the demonstration itinerary.
-    function getActivities(destination, style, interests) {
-        const place = destination.toLowerCase();
-        const interestText = interests.toLowerCase();
-
-        let activities;
-
-        if (place.includes("palawan")) {
-            activities = [
-                ["Morning", "Explore a beautiful island or beach"],
-                ["Afternoon", "Enjoy a scenic island-hopping experience"],
-                ["Evening", "Try local seafood and enjoy the sunset"]
-            ];
-        } else if (place.includes("boracay")) {
-            activities = [
-                ["Morning", "Relax on White Beach"],
-                ["Afternoon", "Enjoy water activities and beach exploration"],
-                ["Evening", "Experience the island's sunset and local dining"]
-            ];
-        } else if (place.includes("cebu")) {
-            activities = [
-                ["Morning", "Discover a local attraction or heritage site"],
-                ["Afternoon", "Explore a scenic natural destination"],
-                ["Evening", "Enjoy Cebuano food and local culture"]
-            ];
-        } else if (place.includes("bohol")) {
-            activities = [
-                ["Morning", "Visit the famous Chocolate Hills"],
-                ["Afternoon", "Explore a nature or river attraction"],
-                ["Evening", "Enjoy local food and a relaxing evening"]
-            ];
-        } else if (place.includes("siargao")) {
-            activities = [
-                ["Morning", "Explore the island's natural scenery"],
-                ["Afternoon", "Enjoy a beach or lagoon adventure"],
-                ["Evening", "Discover local restaurants and island life"]
-            ];
-        } else {
-            activities = [
-                ["Morning", "Explore a popular local attraction"],
-                ["Afternoon", "Discover nearby activities and experiences"],
-                ["Evening", "Enjoy local food and the destination's atmosphere"]
-            ];
+        if (sender === "assistant") {
+            const avatar = document.createElement("div");
+            avatar.className = "message-avatar";
+            avatar.textContent = "✧";
+            messageRow.appendChild(avatar);
         }
 
-        if (style === "Relaxation") {
-            activities[0][1] = "Enjoy a relaxed morning at a scenic spot";
-            activities[1][1] = "Spend the afternoon resting and exploring at your own pace";
-        }
+        const content = document.createElement("div");
+        content.className = "message-content";
 
-        if (style === "Adventure") {
-            activities[0][1] = "Start the day with an outdoor adventure";
-            activities[1][1] = "Explore an exciting nature or adventure activity";
-        }
+        // textContent prevents user messages from being interpreted as HTML.
+        content.textContent = message;
 
-        if (style === "Cultural") {
-            activities[0][1] = "Visit a local heritage or cultural attraction";
-            activities[1][1] = "Discover local traditions, crafts, and history";
-        }
+        messageRow.appendChild(content);
+        messagesContainer.appendChild(messageRow);
 
-        if (style === "Family") {
-            activities[0][1] = "Enjoy a family-friendly local attraction";
-            activities[1][1] = "Explore a relaxing activity suitable for your group";
-        }
-
-        if (interestText.includes("food")) {
-            activities[2][1] = "Discover local restaurants and try regional specialties";
-        }
-
-        if (interestText.includes("beach")) {
-            activities[1][1] = "Enjoy a beach visit and seaside activities";
-        }
-
-        if (interestText.includes("history")) {
-            activities[0][1] = "Discover historical landmarks and local heritage";
-        }
-
-        if (interestText.includes("nature")) {
-            activities[1][1] = "Explore natural attractions and scenic landscapes";
-        }
-
-        return activities;
+        const chatContent = document.getElementById("chatContent");
+        chatContent.scrollTop = chatContent.scrollHeight;
     }
 
-    function formatDate(dateString) {
-        return new Date(dateString + "T00:00:00").toLocaleDateString(
-            "en-PH",
-            {
-                month: "long",
-                day: "numeric",
-                year: "numeric"
-            }
-        );
+    // DEMONSTRATION TRAVEL RESPONSES
+    function generateResponse(message) {
+        const text = message.toLowerCase();
+
+        if (text.includes("palawan")) {
+            return "Palawan is a wonderful destination! You can explore El Nido, Coron, and Puerto Princesa. For a 4-day trip, consider island hopping, visiting beautiful beaches, enjoying local seafood, and allowing time to relax. Tell me your budget and travel dates so I can help organize your itinerary.";
+        }
+
+        if (text.includes("boracay")) {
+            return "Boracay is famous for its beautiful White Beach and island activities. You could spend your mornings enjoying the beach, afternoons exploring water activities, and evenings experiencing local restaurants and sunsets. How many days are you planning to stay?";
+        }
+
+        if (text.includes("cebu")) {
+            return "Cebu offers a mix of beaches, waterfalls, heritage attractions, and delicious local food. You could explore Cebu City, visit nearby natural attractions, and discover local experiences. What's your estimated travel budget?";
+        }
+
+        if (text.includes("bohol")) {
+            return "Bohol is a great choice for nature and culture lovers! Consider visiting the Chocolate Hills, exploring the Loboc River, discovering local heritage, and enjoying Panglao's beaches. How long will your trip be?";
+        }
+
+        if (text.includes("siargao")) {
+            return "Siargao is perfect for island adventures and relaxing scenery. You can explore Cloud 9, visit island attractions, discover lagoons, and try local food. Would you prefer an adventure-focused or relaxing itinerary?";
+        }
+
+        if (
+            text.includes("budget") ||
+            text.includes("cheap") ||
+            text.includes("affordable") ||
+            text.includes("money")
+        ) {
+            return "I'd be happy to help you plan an affordable trip! A good starting point is to divide your budget among transportation, accommodation, meals, activities, and emergency expenses. Which destination are you considering, and how much would you like to spend?";
+        }
+
+        if (
+            text.includes("itinerary") ||
+            text.includes("plan my trip") ||
+            text.includes("travel plan") ||
+            text.includes("schedule")
+        ) {
+            return "Let's organize your adventure! I can help suggest a day-by-day travel schedule. First, tell me your destination, travel dates, number of travelers, estimated budget, and the experiences you enjoy.";
+        }
+
+        if (
+            text.includes("recommend") ||
+            text.includes("destination") ||
+            text.includes("where should")
+        ) {
+            return "Here are some Philippine destinations worth exploring: Palawan for island hopping, Boracay for beautiful beaches, Cebu for adventure and heritage, Bohol for nature, and Siargao for island life. What kind of experience are you looking for?";
+        }
+
+        if (
+            text.includes("hello") ||
+            text.includes("hi") ||
+            text.includes("hey")
+        ) {
+            return "Hello, traveler! Welcome to TripEase. ✧ I'm here to help you discover destinations, organize travel plans, and make the most of your budget. Where would you like to go?";
+        }
+
+        if (
+            text.includes("family") ||
+            text.includes("children") ||
+            text.includes("kids")
+        ) {
+            return "For a family trip, I recommend choosing comfortable accommodation, manageable travel schedules, and activities suitable for everyone. Tell me your destination, number of travelers, and budget so we can plan together.";
+        }
+
+        if (
+            text.includes("accessible") ||
+            text.includes("wheelchair") ||
+            text.includes("pwd") ||
+            text.includes("senior")
+        ) {
+            return "Accessible travel planning is important! We can consider wheelchair-friendly attractions, accessible transportation, comfortable schedules, and suitable facilities. Which destination are you planning to visit? Remember to confirm accessibility details directly with each venue.";
+        }
+
+        return "I'd love to help you with that! I'm your TripEase travel planning assistant. I can help with destinations, itineraries, travel budgets, local experiences, and travel preferences. Could you tell me a little more about your travel plans?";
     }
 
-    function escapeHTML(value) {
-        return String(value).replace(/[&<>"']/g, function (character) {
-            return {
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#039;"
-            }[character];
-        });
+    // SEND A MESSAGE
+    function sendMessage(message) {
+        const cleanMessage = message.trim();
+
+        if (!cleanMessage) return;
+
+        welcomeScreen.style.display = "none";
+
+        addMessage(cleanMessage, "user");
+
+        messageInput.value = "";
+        messageInput.style.height = "auto";
+        sendButton.disabled = true;
+
+        // Demo response. A real AI service will replace this later.
+        setTimeout(function () {
+            const response = generateResponse(cleanMessage);
+
+            addMessage(response, "assistant");
+            sendButton.disabled = false;
+            messageInput.focus();
+        }, 650);
     }
 
-    tripForm.addEventListener("submit", function (event) {
+    // FORM SUBMISSION
+    chatForm.addEventListener("submit", function (event) {
         event.preventDefault();
+        sendMessage(messageInput.value);
+    });
 
-        const destination = destinationInput.value.trim();
-        const startDate = startDateInput.value;
-        const endDate = endDateInput.value;
-        const budget = Number(document.getElementById("budget").value);
-        const currency = document.getElementById("currency").value;
-        const travelers = Number(document.getElementById("travelers").value);
-        const style = document.getElementById("travelStyle").value;
-        const interests = document.getElementById("interests").value.trim();
-
-        if (!destination || !startDate || !endDate || budget <= 0) {
-            resultArea.innerHTML = "<p>Please complete all required fields with valid details.</p>";
-            return;
+    // ENTER TO SEND, SHIFT + ENTER FOR A NEW LINE
+    messageInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            chatForm.requestSubmit();
         }
+    });
 
-        if (new Date(endDate) < new Date(startDate)) {
-            resultArea.innerHTML = "<p>Your return date must be on or after your departure date.</p>";
-            return;
-        }
+    // AUTOMATIC TEXTAREA HEIGHT
+    messageInput.addEventListener("input", function () {
+        this.style.height = "auto";
+        this.style.height = Math.min(this.scrollHeight, 150) + "px";
+    });
 
-        const start = new Date(startDate + "T00:00:00");
-        const end = new Date(endDate + "T00:00:00");
-
-        const days = Math.round((end - start) / 86400000) + 1;
-        const activities = getActivities(destination, style, interests);
-
-        // Demonstration estimate only; not live travel prices.
-        const dailyPerPerson = currency === "PHP" ? 1500 :
-            currency === "USD" ? 30 :
-            currency === "EUR" ? 28 :
-            currency === "JPY" ? 4500 : 40;
-
-        const estimatedTotal = dailyPerPerson * travelers * days;
-        const remaining = budget - estimatedTotal;
-        const withinBudget = remaining >= 0;
-
-        let itineraryHTML = "";
-
-        for (let day = 1; day <= days; day++) {
-            const currentDate = new Date(start);
-            currentDate.setDate(start.getDate() + day - 1);
-
-            itineraryHTML += `
-                <article class="itinerary-day">
-                    <h4>Day ${day} — ${formatDate(
-                        currentDate.getFullYear() + "-" +
-                        String(currentDate.getMonth() + 1).padStart(2, "0") + "-" +
-                        String(currentDate.getDate()).padStart(2, "0")
-                    )}</h4>
-                    <ul>
-                        ${activities.map(function (activity) {
-                            return `<li><strong>${activity[0]}:</strong> ${escapeHTML(activity[1])}</li>`;
-                        }).join("")}
-                    </ul>
-                </article>
-            `;
-        }
-
-        resultArea.innerHTML = `
-            <div class="itinerary-result">
-                <div class="result-header">
-                    <span class="eyebrow">YOUR TRIP PLAN</span>
-                    <h2>Your ${escapeHTML(destination)} adventure</h2>
-                    <p>${formatDate(startDate)} – ${formatDate(endDate)}</p>
-                </div>
-
-                <div class="result-summary">
-                    <div>
-                        <span>TRIP DURATION</span>
-                        <strong>${days} ${days === 1 ? "day" : "days"}</strong>
-                    </div>
-                    <div>
-                        <span>TRAVELERS</span>
-                        <strong>${travelers}</strong>
-                    </div>
-                    <div>
-                        <span>TRAVEL STYLE</span>
-                        <strong>${escapeHTML(style)}</strong>
-                    </div>
-                </div>
-
-                <h3 class="result-section-title">Your suggested itinerary</h3>
-                ${itineraryHTML}
-
-                <div class="budget-result">
-                    <span class="eyebrow">ESTIMATED TRIP EXPENSE</span>
-                    <h3>${currency} ${estimatedTotal.toLocaleString()}</h3>
-                    <p>Estimated for ${travelers} traveler(s) over ${days} day(s).</p>
-                    <p>Your budget: ${currency} ${budget.toLocaleString()}</p>
-                    <strong class="${withinBudget ? "budget-good" : "budget-warning"}">
-                        ${withinBudget
-                            ? "✓ Your estimated expenses are within your budget."
-                            : "⚠ Your estimated expenses exceed your budget by " +
-                                currency + " " + Math.abs(remaining).toLocaleString() + "."}
-                    </strong>
-                </div>
-
-                <p class="demo-note">
-                    Note: This is a sample itinerary and illustrative expense estimate.
-                    It does not use live prices, real-time availability, or an AI service.
-                    Confirm actual attraction details and costs before traveling.
-                </p>
-            </div>
-        `;
-
-        resultArea.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
+    // SUGGESTED PROMPTS
+    document.querySelectorAll(".suggestion-card").forEach(function (card) {
+        card.addEventListener("click", function () {
+            const prompt = this.dataset.prompt;
+            sendMessage(prompt);
         });
+    });
+
+    // START A NEW CONVERSATION
+    function startNewChat() {
+        messagesContainer.innerHTML = "";
+        welcomeScreen.style.display = "";
+        messageInput.value = "";
+        messageInput.style.height = "auto";
+        sendButton.disabled = false;
+        messageInput.focus();
+        sidebar.classList.remove("open");
+    }
+
+    newChatButton.addEventListener("click", startNewChat);
+    mobileNewChat.addEventListener("click", startNewChat);
+
+    // MOBILE SIDEBAR
+    openSidebar.addEventListener("click", function () {
+        sidebar.classList.add("open");
+    });
+
+    closeSidebar.addEventListener("click", function () {
+        sidebar.classList.remove("open");
     });
 
 });
