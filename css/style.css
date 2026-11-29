@@ -911,22 +911,41 @@ select:focus-visible {
     }
 }
 
-/* PRINT */
+/* PRINT: PRINT OR SAVE TRIP PREVIEW */
 
 @media print {
+    body {
+        background: white;
+    }
+
     .header,
     .hero,
     .intro-section,
-    .planner-section,
+    .section-heading,
+    .trip-form,
     .about-section,
     .impact-section,
-    .footer {
+    .footer,
+    .secondary-action {
         display: none !important;
+    }
+
+    .planner-section {
+        display: block;
+        max-width: 100%;
+        padding: 0;
     }
 
     .results-section {
         display: block !important;
-        box-shadow: none;
         border: none;
+        box-shadow: none;
+        padding: 0;
+    }
+
+    .day-card,
+    .summary-card,
+    .budget-row {
+        break-inside: avoid;
     }
 }
