@@ -5,9 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>TripEase AI | Your Personal Travel Planner</title>
+    <title>TripEase AI | Smart Travel Planning</title>
 
-    <meta name="description" content="Plan smarter trips with TripEase AI. Discover destinations, explore experiences, manage your travel budget, and create personalized itineraries.">
+    <meta name="description" content="Plan personalized trips with AI-powered itineraries, budget estimates, inclusive travel recommendations, and local experiences.">
 
     <link rel="stylesheet" href="css/style.css">
 </head>
@@ -16,7 +16,7 @@
 
 <div class="app-container">
 
-    <!-- LEFT SIDEBAR -->
+    <!-- SIDEBAR -->
     <aside class="sidebar">
 
         <div class="logo">
@@ -24,21 +24,23 @@
             <h2>TripEase AI</h2>
         </div>
 
-        <button class="new-chat">
+        <button class="new-chat" id="newTripButton">
             ＋ New trip
         </button>
 
-        <h4>RECENT TRIPS</h4>
+        <h4>MY RECENT TRIPS</h4>
 
-        <p class="no-chats">No trips yet</p>
+        <p class="no-chats" id="recentTrips">
+            No trips yet
+        </p>
 
     </aside>
 
 
-    <!-- MAIN APPLICATION -->
+    <!-- MAIN CONTENT -->
     <main class="main-content">
 
-        <!-- TOP HEADER -->
+        <!-- HEADER -->
         <header class="top-header">
 
             <div class="avatar">🤖</div>
@@ -51,7 +53,7 @@
         </header>
 
 
-        <!-- WELCOME SECTION -->
+        <!-- WELCOME SCREEN -->
         <section class="welcome-section">
 
             <div class="welcome-avatar">🤖</div>
@@ -61,82 +63,90 @@
             </h1>
 
             <p>
-                Your personal travel-planning assistant.
-                Tell me your destination, travel dates,
-                budget and interests. I'll help you discover
-                amazing places and create a personalized
-                travel itinerary just for you.
+                Your personal travel-planning partner.
+                Tell me where you want to go, when you want
+                to travel, and what you love. I'll help you
+                create a personalized itinerary, estimate
+                your expenses, and discover unforgettable
+                local experiences.
             </p>
 
 
-            <!-- TRAVEL SUGGESTIONS -->
+            <!-- TRAVEL CATEGORY CARDS -->
             <div class="suggestion-grid">
 
-                <button class="suggestion-card">
+                <button class="suggestion-card" type="button"
+                    data-prompt="Recommend beautiful beach destinations and relaxing coastal experiences.">
+
                     🏖️
-
                     <strong>Beach escapes</strong>
-
                     <small>
-                        Explore Palawan, Boracay and Siargao
+                        Discover Palawan, Boracay, Bali and more
                     </small>
+
                 </button>
 
 
-                <button class="suggestion-card">
+                <button class="suggestion-card" type="button"
+                    data-prompt="Help me plan an adventure trip with hiking, nature and outdoor activities.">
+
                     ⛰️
-
                     <strong>Adventure trips</strong>
-
                     <small>
-                        Discover mountains, nature and outdoor activities
+                        Explore mountains, nature and outdoor adventures
                     </small>
+
                 </button>
 
 
-                <button class="suggestion-card">
+                <button class="suggestion-card" type="button"
+                    data-prompt="Recommend cultural destinations, heritage attractions and authentic local food.">
+
                     🏛️
-
                     <strong>Culture & food</strong>
-
                     <small>
-                        Experience local heritage and Filipino cuisine
+                        Experience local heritage, traditions and cuisine
                     </small>
+
                 </button>
 
 
-                <button class="suggestion-card">
+                <button class="suggestion-card" type="button"
+                    data-prompt="Help me plan a budget-friendly trip with estimated expenses and affordable activities.">
+
                     💰
-
-                    <strong>Budget-friendly trips</strong>
-
+                    <strong>Budget-friendly travel</strong>
                     <small>
-                        Find destinations that fit your travel budget
+                        Enjoy amazing trips within your spending limit
                     </small>
+
                 </button>
 
             </div>
 
 
             <!-- CHAT INPUT -->
-            <div class="chat-input">
+            <form class="chat-input" id="tripChatForm">
 
                 <input
+                    id="tripMessage"
                     type="text"
-                    placeholder="e.g. Plan a 4-day trip to Palawan for ₱15,000..."
+                    placeholder="Describe your dream trip..."
                     aria-label="Describe your dream trip"
+                    required
                 >
 
-                <button aria-label="Send message">
+                <button type="submit" aria-label="Send message">
                     ↑
                 </button>
 
-            </div>
+            </form>
 
 
             <small class="disclaimer">
-                TripEase AI can make mistakes.
-                Verify travel prices and booking details.
+                Plan smarter. Travel better. Explore responsibly.
+                <br>
+                TripEase AI can make mistakes. Verify travel information.
             </small>
 
         </section>
