@@ -1,43 +1,56 @@
 
 document.addEventListener("DOMContentLoaded", () => {
     // ==========================================
-    // TRIPEASE AI - CHATBOT JAVASCRIPT
+    // TRIPEASE AI - CHATBOT FUNCTIONALITY
     // ==========================================
 
-    // Get page elements
     const chatMessages = document.getElementById("chatMessages");
     const chatForm = document.getElementById("chatForm");
     const chatInput = document.getElementById("chatInput");
-    const sendButton = document.getElementById("sendButton");
+    const welcomeSection = document.getElementById("welcomeSection");
     const newTripButton = document.getElementById("newTripButton");
-    const startOverButton = document.getElementById("startOverButton");
     const progressSteps = document.querySelectorAll(".progress-step");
+    const progressFill = document.getElementById("progressFill");
+    const stepCounter = document.getElementById("stepCounter");
+    const suggestionButtons = document.querySelectorAll("[data-interest]");
 
-    // Check whether the required chat elements exist
     if (!chatMessages || !chatForm || !chatInput) {
-        console.error("TripEase: Required chat elements were not found.");
+        console.error("TripEase: Required chat elements are missing.");
         return;
     }
 
-    // Conversation questions
     const questions = [
-        "Where would you like to travel? You can enter a city, province, or country.",
-        "When are you planning to travel? Enter your travel dates or how many days you would like to stay.",
-        "What is your estimated total budget? For example, ₱8,000 or $200.",
-        "What activities or experiences do you enjoy? For example, beaches, local food, nature, shopping, adventure, or cultural attractions.",
-        "How many people will be traveling? Please include adults and children if applicable."
+        {
+            key: "destination",
+            question: "Where would you like to travel? You can enter a city, province, or country."
+        },
+        {
+            key: "dates",
+            question: "When are you planning to travel? Enter your travel dates or how many days you would like to stay."
+        },
+        {
+            key: "budget",
+            question: "What is your estimated total budget? For example, ₱8,000 or $200."
+        },
+        {
+            key: "interests",
+            question: "What activities or experiences do you enjoy? For example, beaches, local food, nature, shopping, adventure, or cultural attractions."
+        },
+        {
+            key: "travelers",
+            question: "How many people will be traveling? Please include adults and children if applicable."
+        }
     ];
 
-    // Trip information
-    let currentStep = 0;
     let tripDetails = {};
+    let currentStep = 0;
     let conversationStarted = false;
+    let activeQuestions = [...questions];
 
     // ==========================================
     // HELPER FUNCTIONS
     // ==========================================
 
-    // Prevent user input from being interpreted as HTML
     function escapeHTML(value) {
         return String(value).replace(/[&<>"']/g, character => {
             const replacements = {
@@ -52,54 +65,65 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Add a message to the conversation
     function addMessage(message, sender = "bot") {
         const messageElement = document.createElement("div");
 
         messageElement.className =
-            sender === "user" ? "message user-message" : "message bot-message";
+            sender === "user"
+                ? "message user-message"
+                : "message bot-message";
 
-        messageElement.innerHTML = `
-            <div class="message-content">
-                ${escapeHTML(message).replace(/\n/g, "<br>")}
-            </div>
-        `;
+        const content = document.createElement("div");
+        content.className = "message-content";
+        content.innerHTML = escapeHTML(message).replace(/\n/g, "<br>");
 
+        messageElement.appendChild(content);
         chatMessages.appendChild(messageElement);
+
         scrollToBottom();
 
         return messageElement;
     }
 
-    // Scroll chat to the newest message
     function scrollToBottom() {
         chatMessages.scrollTop = chatMessages.scrollHeight;
-    }
-
-    // Update planning progress
-    function updateProgress() {
-        progressSteps.forEach((step, index) => {
-            step.classList.toggle("active", index === currentStep);
-            step.classList.toggle("completed", index < currentStep);
+        window.scrollTo({
+            top: document.body.scrollHeight,
+            behavior: "smooth"
         });
     }
 
-    // Display the next question
-    function askCurrentQuestion() {
-        if (currentStep < questions.length) {
-            addMessage(questions[currentStep]);
-            updateProgress();
+    function updateProgress() {
+        const completed = currentStep;
+        const total = questions.length;
+        const percentage = (completed / total) * 100;
+
+        if (progressFill) {
+            progressFill.style.width = `${percentage}%`;
+        }
+
+        if (stepCounter) {
+            stepCounter.textContent = `${completed} / ${total}`;
+        }
+
+        progressSteps.forEach((step, index) => {
+            step.classList.toggle("active", index === completed);
+            step.classList.toggle("completed", index < completed);
+        });
+
+        if (completed >= total) {
+            progressSteps.forEach(step => {
+                step.classList.remove("active");
+                step.classList.add("completed");
+            });
         }
     }
 
-    // Extract a numeric budget from the user's response
     function extractBudget(value) {
         const cleaned = value.replace(/,/g, "");
         const match = cleaned.match(/\d+(?:\.\d{1,2})?/);
 
-        if (!match) {
-            return null;
-        }
+        if (!match) return null;
 
         const amount = Number(match[0]);
 
@@ -108,36 +132,6 @@ document.addEventListener("DOMContentLoaded", () => {
             : null;
     }
 
-    // Format currency for the itinerary
-    function formatCurrency(amount, currency) {
-        const currencyCodes = {
-            peso: "PHP",
-            php: "PHP",
-            dollar: "USD",
-            usd: "USD",
-            euro: "EUR",
-            eur: "EUR",
-            pound: "GBP",
-            gbp: "GBP",
-            yen: "JPY",
-            jpy: "JPY"
-        };
-
-        const normalized = (currency || "PHP").toLowerCase();
-        const code = currencyCodes[normalized] || "PHP";
-
-        try {
-            return new Intl.NumberFormat("en", {
-                style: "currency",
-                currency: code,
-                maximumFractionDigits: 0
-            }).format(amount);
-        } catch {
-            return `${code} ${amount.toLocaleString()}`;
-        }
-    }
-
-    // Identify the currency entered by the traveler
     function detectCurrency(value) {
         const text = value.toLowerCase();
 
@@ -160,8 +154,20 @@ document.addEventListener("DOMContentLoaded", () => {
         return "PHP";
     }
 
+    function formatCurrency(amount, currency = "PHP") {
+        try {
+            return new Intl.NumberFormat("en", {
+                style: "currency",
+                currency,
+                maximumFractionDigits: 0
+            }).format(amount);
+        } catch {
+            return `${currency} ${amount.toLocaleString()}`;
+        }
+    }
+
     // ==========================================
-    // CONVERSATION FUNCTIONS
+    // CONVERSATION
     // ==========================================
 
     function startConversation() {
@@ -169,11 +175,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
         conversationStarted = true;
 
+        if (welcomeSection) {
+            welcomeSection.style.display = "none";
+        }
+
         addMessage(
             "Hello! Welcome to TripEase. ✈️ I'm your travel planning assistant. Let's create a trip that matches your interests and budget!"
         );
 
         askCurrentQuestion();
+    }
+
+    function askCurrentQuestion() {
+        if (currentStep < activeQuestions.length) {
+            addMessage(activeQuestions[currentStep].question);
+        }
+
+        updateProgress();
     }
 
     function handleUserMessage(message) {
@@ -185,18 +203,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         addMessage(value, "user");
 
-        // Save destination
-        if (currentStep === 0) {
-            tripDetails.destination = value;
-        }
+        const currentQuestion = activeQuestions[currentStep];
 
-        // Save travel dates
-        else if (currentStep === 1) {
-            tripDetails.dates = value;
-        }
+        if (!currentQuestion) return;
 
-        // Validate and save budget
-        else if (currentStep === 2) {
+        // Validate budget before saving
+        if (currentQuestion.key === "budget") {
             const amount = extractBudget(value);
 
             if (!amount) {
@@ -210,35 +222,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
             tripDetails.budget = amount;
             tripDetails.currency = detectCurrency(value);
-        }
-
-        // Save travel interests
-        else if (currentStep === 3) {
-            tripDetails.interests = value;
-        }
-
-        // Save number of travelers
-        else if (currentStep === 4) {
-            tripDetails.travelers = value;
+        } else {
+            tripDetails[currentQuestion.key] = value;
         }
 
         currentStep++;
 
         updateProgress();
 
-        if (currentStep < questions.length) {
+        if (currentStep < activeQuestions.length) {
             askCurrentQuestion();
         } else {
-            addMessage(
-                "Thank you! I have all your travel details. 🌍 Let me prepare a sample itinerary based on your preferences."
-            );
-
-            generateItinerary();
+            finishConversation();
         }
     }
 
+    function finishConversation() {
+        addMessage(
+            "Thank you! I have all your travel details. 🌍 Let me prepare a sample itinerary based on your preferences."
+        );
+
+        updateProgress();
+        generateItinerary();
+    }
+
     // ==========================================
-    // ITINERARY GENERATION
+    // SAMPLE ITINERARY
     // ==========================================
 
     function generateItinerary() {
@@ -251,14 +260,12 @@ document.addEventListener("DOMContentLoaded", () => {
             travelers
         } = tripDetails;
 
-        const formattedBudget = formatCurrency(budget, currency);
-
-        // Illustrative budget distribution
-        const accommodation = budget * 0.35;
-        const food = budget * 0.25;
-        const transportation = budget * 0.20;
-        const activities = budget * 0.15;
-        const extra = budget * 0.05;
+        const totalBudget = budget;
+        const accommodation = totalBudget * 0.35;
+        const food = totalBudget * 0.25;
+        const transportation = totalBudget * 0.20;
+        const activities = totalBudget * 0.15;
+        const extra = totalBudget * 0.05;
 
         const itinerary = document.createElement("div");
         itinerary.className = "itinerary-preview";
@@ -267,7 +274,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="itinerary-header">
                 <span class="itinerary-label">YOUR TRIP PREVIEW</span>
                 <h3>${escapeHTML(destination)}</h3>
-                <p>Here's a sample travel plan based on your preferences.</p>
+                <p>A sample travel plan inspired by your preferences.</p>
             </div>
 
             <div class="itinerary-details">
@@ -278,7 +285,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 <div class="detail-item">
                     <span>💰 Total budget</span>
-                    <strong>${escapeHTML(formattedBudget)}</strong>
+                    <strong>${escapeHTML(formatCurrency(totalBudget, currency))}</strong>
                 </div>
 
                 <div class="detail-item">
@@ -299,7 +306,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <span class="day-number">DAY 1</span>
                     <div>
                         <strong>Arrival and Exploration</strong>
-                        <p>Arrive at your destination, settle into your accommodation, and explore nearby attractions and local food spots.</p>
+                        <p>Arrive at ${escapeHTML(destination)}, settle into your accommodation, and explore nearby attractions and local food spots.</p>
                     </div>
                 </div>
 
@@ -307,7 +314,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <span class="day-number">DAY 2</span>
                     <div>
                         <strong>Discover and Experience</strong>
-                        <p>Enjoy activities related to your interests, discover local attractions, and experience the destination's culture.</p>
+                        <p>Enjoy activities related to ${escapeHTML(interests)}, discover local attractions, and experience the destination's culture.</p>
                     </div>
                 </div>
 
@@ -350,12 +357,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 <div class="budget-row budget-total">
                     <span>Total estimated budget</span>
-                    <strong>${escapeHTML(formattedBudget)}</strong>
+                    <strong>${escapeHTML(formatCurrency(totalBudget, currency))}</strong>
                 </div>
             </div>
 
             <p class="itinerary-note">
-                💡 This is an illustrative 3-day sample itinerary and budget allocation, not a live AI-generated travel recommendation. Actual costs and availability may vary.
+                💡 This is an illustrative 3-day sample itinerary and budget allocation. It is not based on live destination research, actual prices, or booking availability. Verify costs and travel details before making reservations.
             </p>
         `;
 
@@ -365,30 +372,25 @@ document.addEventListener("DOMContentLoaded", () => {
         addMessage(
             "Your sample trip preview is ready! ✨ You can start another trip anytime using the New Trip button."
         );
-
-        updateProgress();
     }
 
     // ==========================================
-    // RESET CONVERSATION
+    // RESET AND START A NEW TRIP
     // ==========================================
 
     function resetConversation() {
         currentStep = 0;
         tripDetails = {};
         conversationStarted = false;
+        activeQuestions = [...questions];
 
         chatMessages.innerHTML = "";
 
+        if (welcomeSection) {
+            welcomeSection.style.display = "flex";
+        }
+
         updateProgress();
-
-        addMessage(
-            "Welcome back to TripEase! ✈️ Let's plan another adventure."
-        );
-
-        conversationStarted = true;
-
-        askCurrentQuestion();
 
         chatInput.value = "";
         chatInput.focus();
@@ -398,7 +400,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // EVENT LISTENERS
     // ==========================================
 
-    // Send message using the send button or Enter key
+    // Send messages
     chatForm.addEventListener("submit", event => {
         event.preventDefault();
 
@@ -407,46 +409,40 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!message) return;
 
         chatInput.value = "";
+        chatInput.style.height = "auto";
 
         handleUserMessage(message);
         chatInput.focus();
     });
 
-    // Start a new trip
+    // New trip button
     if (newTripButton) {
         newTripButton.addEventListener("click", resetConversation);
     }
 
-    // Start over
-    if (startOverButton) {
-        startOverButton.addEventListener("click", resetConversation);
-    }
-
-    // Welcome suggestion buttons
-    document.querySelectorAll("[data-prompt]").forEach(button => {
+    // Suggested interests
+    suggestionButtons.forEach(button => {
         button.addEventListener("click", () => {
-            const prompt = button.getAttribute("data-prompt");
+            const selectedInterest = button.dataset.interest;
 
-            if (!prompt) return;
+            if (!selectedInterest) return;
 
-            // Suggestions are used as the traveler's interest.
+            resetConversation();
+
+            // Store the selected suggestion as the travel interest.
+            // The traveler will not need to answer the interests question again.
+            tripDetails.interests = selectedInterest;
+
+            activeQuestions = questions.filter(
+                question => question.key !== "interests"
+            );
+
             startConversation();
-
-            if (currentStep === 0) {
-                addMessage(prompt, "user");
-                tripDetails.destination = prompt;
-                currentStep = 1;
-                updateProgress();
-                askCurrentQuestion();
-            } else {
-                handleUserMessage(prompt);
-            }
-
             chatInput.focus();
         });
     });
 
-    // Allow Enter to send and Shift + Enter to create a new line
+    // Enter sends; Shift + Enter creates a new line
     chatInput.addEventListener("keydown", event => {
         if (event.key === "Enter" && !event.shiftKey) {
             event.preventDefault();
@@ -454,11 +450,17 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+    // Automatically grow the message input
+    chatInput.addEventListener("input", () => {
+        chatInput.style.height = "auto";
+        chatInput.style.height = `${Math.min(chatInput.scrollHeight, 130)}px`;
+    });
+
     // ==========================================
-    // INITIALIZE TRIPEASE
+    // INITIALIZE
     // ==========================================
 
     updateProgress();
 
-    console.log("TripEase chatbot initialized successfully.");
+    console.log("TripEase AI chatbot is ready!");
 });
