@@ -1,20 +1,276 @@
 
-/* TripEase Website Styling */
+/* TRIPEASE AI - MAIN DESIGN */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
 body {
     font-family: Arial, sans-serif;
-    background-color: #f4f7fb;
+    background: #faf7ef;
+    color: #24263a;
+}
+
+.app-container {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+    width: 270px;
+    min-width: 270px;
+    background: #f3eedf;
+    padding: 20px 12px;
+    border-right: 1px solid #e8e0cf;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 0 5px;
+}
+
+.logo h2 {
+    font-size: 21px;
+}
+
+.logo-icon {
+    font-size: 30px;
+}
+
+.new-chat {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 12px;
+    background: #4169e1;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+    margin-bottom: 25px;
+}
+
+.sidebar h4 {
+    font-size: 12px;
+    color: #77768a;
+    margin-bottom: 18px;
+}
+
+.no-chats {
+    font-size: 13px;
+    color: #77768a;
+    padding-left: 8px;
+}
+
+/* MAIN CONTENT */
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.top-header {
+    height: 65px;
+    background: #fffdf9;
+    border-bottom: 1px solid #e9e1d2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 20px;
+}
+
+.avatar {
+    width: 43px;
+    height: 43px;
+    border-radius: 50%;
+    background: #dce7ff;
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+}
+
+.top-header h2 {
+    font-size: 21px;
+}
+
+.online {
+    color: #159447;
+    font-size: 13px;
+}
+
+/* WELCOME SECTION */
+
+.welcome-section {
+    width: 100%;
+    max-width: 900px;
+    margin: auto;
+    padding: 50px 25px 30px;
     text-align: center;
-    padding: 50px;
-    margin: 0;
 }
 
-h1 {
-    color: #2563eb;
-    font-size: 36px;
+.welcome-avatar {
+    width: 105px;
+    height: 105px;
+    border-radius: 50%;
+    background: #dce7ff;
+    display: grid;
+    place-items: center;
+    font-size: 48px;
+    margin: 0 auto 22px;
+    box-shadow: 0 8px 25px #00000012;
 }
 
-p {
-    color: #555555;
-    font-size: 18px;
+.welcome-section h1 {
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+.welcome-section h1 span {
+    color: #4169e1;
+}
+
+.welcome-section > p {
+    max-width: 480px;
+    margin: 0 auto 28px;
+    line-height: 1.6;
+    color: #77768a;
+    font-size: 16px;
+}
+
+/* SUGGESTION CARDS */
+
+.suggestion-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin: 0 auto;
+}
+
+.suggestion-card {
+    background: #fffdf9;
+    border: 1px solid #eae2d2;
+    border-radius: 15px;
+    padding: 17px 12px;
+    cursor: pointer;
+    color: #4169e1;
+    font-size: 21px;
+    transition: 0.2s;
+}
+
+.suggestion-card:hover {
+    border-color: #4169e1;
+    transform: translateY(-2px);
+}
+
+.suggestion-card strong {
+    display: block;
+    color: #24263a;
+    font-size: 14px;
+    margin: 7px 0 5px;
+}
+
+.suggestion-card small {
+    display: block;
+    color: #77768a;
+    font-size: 13px;
+}
+
+/* CHAT INPUT */
+
+.chat-input {
+    display: flex;
+    align-items: center;
+    background: #fffdf9;
+    border: 1px solid #eae2d2;
+    border-radius: 30px;
+    padding: 8px 10px 8px 20px;
+    margin-top: 70px;
+    box-shadow: 0 5px 20px #00000008;
+}
+
+.chat-input input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 15px;
+    padding: 10px 0;
+}
+
+.chat-input button {
+    width: 42px;
+    height: 42px;
+    border: none;
+    border-radius: 50%;
+    background: #4169e1;
+    color: white;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.disclaimer {
+    display: block;
+    color: #77768a;
+    font-size: 12px;
+    margin-top: 12px;
+}
+
+/* MOBILE RESPONSIVENESS */
+
+@media (max-width: 650px) {
+    .sidebar {
+        width: 100px;
+        min-width: 100px;
+        padding: 15px 8px;
+    }
+
+    .logo {
+        flex-direction: column;
+        text-align: center;
+        gap: 5px;
+    }
+
+    .logo h2 {
+        font-size: 13px;
+    }
+
+    .new-chat {
+        font-size: 12px;
+        padding: 10px 3px;
+    }
+
+    .sidebar h4 {
+        font-size: 9px;
+    }
+
+    .no-chats {
+        font-size: 11px;
+        padding: 0;
+    }
+
+    .welcome-section {
+        padding: 35px 15px;
+    }
+
+    .welcome-section h1 {
+        font-size: 22px;
+    }
+
+    .suggestion-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .chat-input {
+        margin-top: 40px;
+    }
 }
