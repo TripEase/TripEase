@@ -4,158 +4,122 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>TripEase AI | Smart Travel Planning</title>
-
-    <meta name="description" content="Plan personalized trips with AI-powered itineraries, budget estimates, inclusive travel recommendations, and local experiences.">
-
+    <meta name="description" content="Plan smarter journeys with TripEase AI. Personalized travel itineraries and budget-friendly travel planning for everyone.">
+    <meta name="theme-color" content="#101c32">
+    <title>TripEase AI | Your Journey, Simplified</title>
     <link rel="stylesheet" href="css/style.css">
+    <script src="js/script.js" defer></script>
 </head>
 
 <body>
 
-<div class="app-container">
+<header class="header">
+    <a href="#home" class="brand" aria-label="TripEase AI home">
+        <span class="brand-mark" aria-hidden="true">✈</span>
+        <span>TripEase<span class="brand-accent"> AI</span></span>
+    </a>
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
+    <nav class="navigation" aria-label="Main navigation">
+        <a href="#home" aria-current="page">Home</a>
+        <a href="#planner">Plan a Trip</a>
+        <a href="#about">About</a>
+    </nav>
 
-        <div class="logo">
-            <div class="logo-icon">✈️</div>
-            <h2>TripEase AI</h2>
-        </div>
+    <a href="#planner" class="header-button">Get started</a>
+</header>
 
-        <button class="new-chat" id="newTripButton">
-            ＋ New trip
-        </button>
+<main id="home">
 
-        <h4>MY RECENT TRIPS</h4>
+    <section class="hero">
+        <div class="hero-content">
 
-        <p class="no-chats" id="recentTrips">
-            No trips yet
-        </p>
-
-    </aside>
-
-
-    <!-- MAIN CONTENT -->
-    <main class="main-content">
-
-        <!-- HEADER -->
-        <header class="top-header">
-
-            <div class="avatar">🤖</div>
-
-            <div>
-                <h2>TripEase AI</h2>
-                <span class="online">● Online</span>
-            </div>
-
-        </header>
-
-
-        <!-- WELCOME SCREEN -->
-        <section class="welcome-section">
-
-            <div class="welcome-avatar">🤖</div>
+            <span class="eyebrow">
+                YOUR PERSONAL AI TRAVEL COMPANION
+            </span>
 
             <h1>
-                Hi, I'm <span>TripEase AI</span> ✈️
+                Your journey.<br>
+                <span>Your way.</span>
             </h1>
 
-            <p>
-                Your personal travel-planning partner.
-                Tell me where you want to go, when you want
-                to travel, and what you love. I'll help you
-                create a personalized itinerary, estimate
-                your expenses, and discover unforgettable
-                local experiences.
+            <p class="hero-description">
+                Discover new places, create personalized itineraries,
+                and plan your next adventure with confidence.
+                Less time planning. More time exploring.
             </p>
 
+            <form class="planner-form" id="quickPlannerForm">
+                <label for="destinationInput">
+                    Where would you like to go?
+                </label>
 
-            <!-- TRAVEL CATEGORY CARDS -->
-            <div class="suggestion-grid">
+                <div class="input-wrapper">
+                    <span aria-hidden="true">⌖</span>
 
-                <button class="suggestion-card" type="button"
-                    data-prompt="Recommend beautiful beach destinations and relaxing coastal experiences.">
+                    <input
+                        type="text"
+                        id="destinationInput"
+                        name="destination"
+                        placeholder="Enter a city or destination"
+                        autocomplete="off"
+                    >
+                </div>
 
-                    🏖️
-                    <strong>Beach escapes</strong>
-                    <small>
-                        Discover Palawan, Boracay, Bali and more
-                    </small>
-
+                <button type="submit" class="primary-button">
+                    Plan my trip
+                    <span aria-hidden="true">→</span>
                 </button>
-
-
-                <button class="suggestion-card" type="button"
-                    data-prompt="Help me plan an adventure trip with hiking, nature and outdoor activities.">
-
-                    ⛰️
-                    <strong>Adventure trips</strong>
-                    <small>
-                        Explore mountains, nature and outdoor adventures
-                    </small>
-
-                </button>
-
-
-                <button class="suggestion-card" type="button"
-                    data-prompt="Recommend cultural destinations, heritage attractions and authentic local food.">
-
-                    🏛️
-                    <strong>Culture & food</strong>
-                    <small>
-                        Experience local heritage, traditions and cuisine
-                    </small>
-
-                </button>
-
-
-                <button class="suggestion-card" type="button"
-                    data-prompt="Help me plan a budget-friendly trip with estimated expenses and affordable activities.">
-
-                    💰
-                    <strong>Budget-friendly travel</strong>
-                    <small>
-                        Enjoy amazing trips within your spending limit
-                    </small>
-
-                </button>
-
-            </div>
-
-
-            <!-- CHAT INPUT -->
-            <form class="chat-input" id="tripChatForm">
-
-                <input
-                    id="tripMessage"
-                    type="text"
-                    placeholder="Describe your dream trip..."
-                    aria-label="Describe your dream trip"
-                    required
-                >
-
-                <button type="submit" aria-label="Send message">
-                    ↑
-                </button>
-
             </form>
 
+            <p class="hero-note">
+                ✦ Personalized for your interests, schedule, and budget.
+            </p>
+        </div>
 
-            <small class="disclaimer">
-                Plan smarter. Travel better. Explore responsibly.
-                <br>
-                TripEase AI can make mistakes. Verify travel information.
-            </small>
+        <div class="hero-art" aria-hidden="true">
+            <div class="art-circle circle-one"></div>
+            <div class="art-circle circle-two"></div>
+            <div class="art-plane">✈</div>
+            <span class="art-star star-one">✦</span>
+            <span class="art-star star-two">✧</span>
+            <span class="art-star star-three">✦</span>
+        </div>
+    </section>
 
-        </section>
+    <section class="about-section" id="about">
+        <p class="section-eyebrow">TRAVEL, MADE SIMPLER</p>
+        <h2>Everything starts with your journey.</h2>
+        <p>
+            Whether you're exploring on a budget, making the most
+            of your vacation days, or planning a family getaway,
+            TripEase helps you plan with ease.
+        </p>
 
-    </main>
+        <div class="benefits">
+            <div class="benefit">
+                <span aria-hidden="true">✧</span>
+                <strong>Personalized plans</strong>
+            </div>
 
-</div>
+            <div class="benefit">
+                <span aria-hidden="true">◎</span>
+                <strong>Budget-aware travel</strong>
+            </div>
 
-<script src="js/script.js"></script>
+            <div class="benefit">
+                <span aria-hidden="true">♡</span>
+                <strong>Travel for everyone</strong>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<footer class="footer">
+    <a href="#home" class="footer-brand">TripEase AI</a>
+    <p>Travel thoughtfully. Explore freely.</p>
+    <p>© 2026 TripEase. All rights reserved.</p>
+</footer>
 
 </body>
 </html>
