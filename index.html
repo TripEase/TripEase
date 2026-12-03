@@ -5,36 +5,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071426">
-  <meta name="description" content="TripEase AI - Your personalized travel planning companion.">
+  <meta name="description" content="TripEase - Your personalized travel planning companion.">
   <title>TripEase AI | Smart Travel Planner</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-
 <div class="app">
 
-  <!-- SIDEBAR -->
   <aside class="sidebar" id="sidebar">
-
     <div class="brand">
-      <img
-        src="assets/tripease-logo.png"
-        alt="TripEase original logo"
-        class="logo"
-      >
-
+      <img src="assets/tripease-logo.png" alt="TripEase logo" class="logo">
       <div>
         <strong>TripEase <span>AI</span></strong>
         <small>Your smart travel companion</small>
       </div>
     </div>
 
-    <button class="new-chat" id="newTrip">
-      ＋ New trip
-    </button>
+    <button class="new-chat" id="newTrip">＋ New trip</button>
 
     <p class="side-label">RECENT TRIPS</p>
-
     <div class="history" id="history">
       <p class="muted">Your trips will appear here.</p>
     </div>
@@ -43,147 +32,72 @@
       <span class="status-dot"></span>
       Offline planner available
     </div>
-
   </aside>
 
-  <!-- MAIN -->
   <main class="main">
-
-    <!-- HEADER -->
     <header class="topbar">
+      <button class="menu-button" id="menuButton" aria-label="Open menu">☰</button>
 
-      <button
-        class="menu-button"
-        id="menuButton"
-        aria-label="Open navigation menu"
-      >
-        ☰
-      </button>
+      <img src="assets/tripease-logo.png" alt="" class="logo header-logo">
 
-      <img
-        src="assets/tripease-logo.png"
-        alt=""
-        class="logo header-logo"
-      >
-
-      <div class="header-info">
+      <div>
         <strong>TripEase AI</strong>
-        <small>
-          <span class="status-dot"></span>
-          Ready to plan your adventure
-        </small>
+        <small><span class="status-dot"></span> Ready to plan</small>
       </div>
 
-      <div class="top-tag">
-        SMART TRAVEL PLANNER
-      </div>
-
+      <div class="top-tag">SMART TRAVEL PLANNER</div>
     </header>
 
-    <!-- CHAT AREA -->
     <section class="conversation" id="conversation">
-
-      <!-- WELCOME -->
       <div class="welcome" id="welcome">
-
         <div class="hero-logo-container">
           <div class="hero-glow"></div>
-
-          <img
-            src="assets/tripease-logo.png"
-            alt="TripEase travel assistant logo"
-            class="hero-logo"
-          >
+          <img src="assets/tripease-logo.png" alt="TripEase travel assistant" class="hero-logo">
         </div>
 
-        <p class="eyebrow">
-          YOUR NEXT ADVENTURE STARTS HERE
-        </p>
+        <p class="eyebrow">YOUR NEXT ADVENTURE STARTS HERE</p>
 
-        <h1>
-          Travel smarter.<br>
-          <span>Explore further.</span>
-        </h1>
+        <h1>Travel smarter.<br><span>Explore further.</span></h1>
 
         <p class="welcome-text">
-          Welcome to TripEase AI, your personal travel companion.
-          Tell me where you want to go and let's create a
-          personalized, budget-conscious travel plan.
+          Tell me where you want to go. Plan your trip around
+          your interests, travel duration, and budget.
+          Let's make your next adventure easier.
         </p>
 
-        <!-- DESTINATION SUGGESTIONS -->
         <div class="suggestions">
-
-          <button
-            class="suggestion"
-            data-destination="Cebu"
-          >
+          <button class="suggestion" data-destination="Cebu">
             <span>🌊</span>
-            <div>
-              <strong>Beach escape</strong>
-              <small>Discover Cebu</small>
-            </div>
+            <div><strong>Beach escape</strong><small>Discover Cebu</small></div>
           </button>
 
-          <button
-            class="suggestion"
-            data-destination="Baguio"
-          >
+          <button class="suggestion" data-destination="Baguio">
             <span>🏔️</span>
-            <div>
-              <strong>Mountain getaway</strong>
-              <small>Explore Baguio</small>
-            </div>
+            <div><strong>Mountain getaway</strong><small>Explore Baguio</small></div>
           </button>
 
-          <button
-            class="suggestion"
-            data-destination="Manila"
-          >
+          <button class="suggestion" data-destination="Manila">
             <span>🏛️</span>
-            <div>
-              <strong>Culture & food</strong>
-              <small>Discover Manila</small>
-            </div>
+            <div><strong>Culture & food</strong><small>Discover Manila</small></div>
           </button>
 
-          <button
-            class="suggestion"
-            data-destination="Tokyo"
-          >
+          <button class="suggestion" data-destination="Tokyo">
             <span>🌃</span>
-            <div>
-              <strong>City adventure</strong>
-              <small>Explore Tokyo</small>
-            </div>
+            <div><strong>City adventure</strong><small>Explore Tokyo</small></div>
           </button>
-
         </div>
 
         <div class="supported-note">
-          <span>✦</span>
-          Simple planning. Personalized experiences.
+          ✦ No personal AI account or API key required
         </div>
-
       </div>
 
-      <!-- CHAT MESSAGES -->
       <div id="chatMessages" aria-live="polite"></div>
-
     </section>
 
-    <!-- INPUT -->
     <section class="composer-area">
-
       <form id="destinationForm" class="composer">
-
-        <label
-          class="sr-only"
-          for="destinationInput"
-        >
-          Enter your travel destination
-        </label>
-
+        <label class="sr-only" for="destinationInput">Destination</label>
         <input
           id="destinationInput"
           type="text"
@@ -192,35 +106,19 @@
           autocomplete="off"
           required
         >
-
-        <button
-          type="submit"
-          id="sendButton"
-          aria-label="Start planning"
-        >
-          ➜
-        </button>
-
+        <button type="submit" id="sendButton" aria-label="Start planning">➜</button>
       </form>
 
       <p class="disclaimer">
-        TripEase planning estimates are informational.
-        Always verify travel details before departure.
+        Offline itinerary data is curated. Prices and schedules
+        may change. Verify details before traveling.
       </p>
-
     </section>
-
   </main>
-
 </div>
 
-<div
-  id="toast"
-  class="toast"
-  role="status"
-></div>
+<div id="toast" class="toast" role="status"></div>
 
 <script src="js/script.js"></script>
-
 </body>
 </html>
