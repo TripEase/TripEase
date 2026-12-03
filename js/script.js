@@ -1,447 +1,369 @@
 
-document.addEventListener("DOMContentLoaded", () => {
-  const form = document.getElementById("destinationForm");
-  const destinationInput = document.getElementById("destinationInput");
-  const messages = document.getElementById("chatMessages");
-  const planningArea = document.getElementById("planningArea");
-  const welcome = document.getElementById("welcome");
-  const newTripButton = document.getElementById("newTripButton");
-  const tripStatus = document.getElementById("tripStatus");
-  const chatScroll = document.getElementById("chatScroll");
-  const suggestionButtons = document.querySelectorAll(".suggestion");
+const ALLOWED_CURRENCIES = [
+  "PHP", "USD", "EUR", "GBP", "JPY",
+  "SGD", "THB", "MYR", "IDR", "KRW"
+];
 
-  let destination = "";
-  let planningStarted = false;
+const MODEL = process.env.OPENAI_MODEL || "gpt-6.2-astra";
 
-  const interestsList = [
-    "Relaxation and leisure",
-    "Adventure and outdoor activities",
-    "Food and cultural exploration",
-    "Nature and sightseeing",
-    "Shopping and entertainment",
-    "Romantic getaway",
-    "Family-friendly activities"
-  ];
+async function callOpenAI({ input, useSearch = false }) {
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      tools: useSearch
+        ? [{ type: "web_search", search_context_size: "high" }]
+        : [],
+      ...(useSearch ? { tool_choice: "required" } : {}),
+      input
+    })
+  });
 
-  function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, character => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;"
-    })[character]);
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error?.message || "AI request failed.");
   }
 
-  function scrollToBottom() {
-    chatScroll.scrollTop = chatScroll.scrollHeight;
+  const text = (data.output || [])
+    .filter(item => item.type === "message")
+    .flatMap(item => item.content || [])
+    .filter(item => item.type === "output_text")
+    .map(item => item.text || "")
+    .join("\n");
+
+  const citations = (data.output || [])
+    .filter(item => item.type === "message")
+    .flatMap(item => item.content || [])
+    .flatMap(item => item.annotations || [])
+    .filter(item => item.type === "url_citation")
+    .map(item => ({
+      title: item.title || item.url,
+      url: item.url
+    }))
+    .filter(item => item.url);
+
+  if (!text) throw new Error("No text returned.");
+
+  return { text, citations };
+}
+
+function researchPrompt(trip) {
+  return `
+You are TripEase's live destination research agent.
+
+Research this trip using live web search.
+
+Destination: ${trip.destination}
+Duration: ${trip.duration} days
+Currency: ${trip.currency}
+Interests: ${trip.interests.join(", ")}
+
+Find and research:
+- Real attractions and landmarks
+- Real museums, parks, cultural sites and activities
+- Genuine restaurants and food areas
+- Neighborhoods and geographic clusters
+- Transport options and connections
+- Admission fees and prices where available
+- Opening hours and closure information where available
+- Official tourism and attraction websites
+- Credible travel information and booking links
+
+Requirements:
+1. Prefer official websites and tourism authorities.
+2. Verify that each place exists and is in the requested destination.
+3. Do not invent businesses, attractions, addresses or prices.
+4. Identify the source for important factual claims.
+5. Search geographic relationships between attractions.
+6. Provide enough candidate places to build a complete itinerary.
+7. Clearly identify uncertain, unavailable or unverified details.
+8. Do not claim live availability unless actually confirmed.
+
+Return detailed organized research notes with source URLs.
+`;
+}
+
+function itineraryPrompt(trip, research) {
+  const budget = trip.budgetMode === "suggest"
+    ? "Recommend a reasonable total budget per person."
+    : `The user's TOTAL trip budget is ${trip.budget} ${trip.currency} per person.`;
+
+  return `
+You are TripEase, an expert travel planner.
+
+Create a complete, detailed, realistic, ready-to-use itinerary.
+
+TRIP DETAILS
+Destination: ${trip.destination}
+Duration: ${trip.duration} days
+Currency: ${trip.currency}
+Budget: ${budget}
+Interests: ${trip.interests.join(", ")}
+
+RESEARCH:
+${research}
+
+STRICT REQUIREMENTS:
+- Use real, named places supported by research.
+- Do not use generic placeholders.
+- Do not invent attractions, restaurants, fees, hours or routes.
+- Do not fabricate official booking links.
+- Group attractions geographically to minimize backtracking.
+- Make travel times realistic and identify them as estimates when necessary.
+- Include breaks, meals, queues and reasonable walking time.
+- Do not schedule known-closed attractions.
+- Clearly mark uncertain prices and operating information.
+- Do not claim reservations have been made.
+- Assume one traveler and state this assumption.
+- If exact dates are missing, explain that hours must be checked.
+- Use the selected currency consistently.
+
+OUTPUT:
+
+# Trip Overview
+Destination, duration, best area to stay, traveler assumptions,
+budget feasibility and important limitations.
+
+# Before You Go
+Transport advice, booking priorities, accommodation area recommendations,
+official travel information and useful links.
+
+# Complete Day-by-Day Itinerary
+
+Include EVERY day from Day 1 to Day ${trip.duration}.
+
+For each day include:
+
+- Day theme and geographic area
+- Morning schedule with times
+- Specific real attractions and landmarks
+- Why each attraction is worth visiting
+- Transport between each stop
+- Estimated travel duration
+- Lunch at a real restaurant or verified food area
+- Afternoon activities
+- Dinner recommendation
+- Evening options
+- Rest and break periods
+- Individual activity costs
+- Meal cost estimates
+- Transport costs
+- Daily estimated total
+- Useful source links
+
+Make the sequence practical and geographically logical.
+
+# Complete Budget
+
+Provide estimated per-person costs for:
+- Accommodation
+- Meals
+- Local transportation
+- Attractions
+- Activities
+- Miscellaneous
+- Emergency contingency
+- Grand total
+
+Check the arithmetic.
+Avoid double counting.
+Distinguish estimated prices from confirmed prices.
+State what is excluded.
+
+# Practical Travel Guide
+Include:
+- Local transportation tips
+- Safety and etiquette
+- Booking recommendations
+- Packing and weather considerations when supported
+- Affordable alternatives
+- Rainy-day or closure alternatives
+- Useful official links
+
+# Sources
+Cite sources and provide clickable URLs.
+
+FINAL QUALITY CHECK:
+- Exactly ${trip.duration} days.
+- Every day has named real places.
+- Each day has a complete schedule.
+- Routes are geographically sensible.
+- Meals and transportation are addressed.
+- Costs are included and calculated consistently.
+- No generic placeholders.
+- Unsupported facts are removed or qualified.
+- Do not falsely claim live verification.
+
+Write a substantial, detailed itinerary suitable for actual trip planning.
+`;
+}
+
+function reviewPrompt(trip, draft) {
+  return `
+You are an independent travel itinerary quality reviewer.
+
+Destination: ${trip.destination}
+Duration: ${trip.duration} days
+Currency: ${trip.currency}
+
+Review and correct this itinerary for:
+- Missing days
+- Generic or unnamed activities
+- Unrealistic schedules
+- Poor geographic routing
+- Missing transportation details
+- Missing meals or breaks
+- Budget arithmetic errors
+- Double-counted expenses
+- Unsupported prices and opening hours
+- Invented-looking places or links
+- Missing practical information
+
+Do not invent facts to fill gaps.
+Preserve source URLs.
+Mark estimates clearly.
+Remove unsupported claims or qualify them.
+Return the COMPLETE corrected itinerary in Markdown.
+Do not return a summary.
+
+DRAFT:
+${draft}
+`;
+}
+
+module.exports = async function handler(req, res) {
+  const allowedOrigin =
+    "https://mazeekeen19-ship-it.github.io";
+
+  const origin = req.headers.origin;
+
+  if (origin === allowedOrigin) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
   }
 
-  function addMessage(text, type = "assistant") {
-    const message = document.createElement("div");
-    message.className = `message ${type}`;
-    message.textContent = text;
-    messages.appendChild(message);
-    scrollToBottom();
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    return res.status(204).end();
   }
 
-  function resetTrip() {
-    destination = "";
-    planningStarted = false;
-
-    messages.innerHTML = "";
-    planningArea.innerHTML = "";
-    welcome.style.display = "";
-    destinationInput.value = "";
-    destinationInput.placeholder = "Where do you want to travel?";
-    tripStatus.textContent = "Ready to explore";
-
-    destinationInput.focus();
-    chatScroll.scrollTop = 0;
-  }
-
-  function startDestination(destinationText) {
-    const cleanDestination = destinationText.trim();
-
-    if (!cleanDestination || planningStarted) return;
-
-    destination = cleanDestination;
-    planningStarted = true;
-
-    welcome.style.display = "none";
-    tripStatus.textContent = destination;
-    destinationInput.value = "";
-    destinationInput.placeholder = "Ask about your trip or start a new trip";
-
-    addMessage(destination, "user");
-
-    addMessage(
-      `Wonderful! Let's plan your trip to ${destination}. ` +
-      "Please provide your estimated total budget, travel duration, " +
-      "and preferred experiences below. You can select multiple interests. " +
-      "If you're unsure about your budget, leave it blank and I'll suggest a starting estimate."
-    );
-
-    renderPlanningForm();
-    scrollToBottom();
-  }
-
-  function renderPlanningForm() {
-    planningArea.innerHTML = `
-      <form class="plan-card" id="tripDetailsForm">
-        <h3>Let's personalize your journey ✦</h3>
-        <p class="subheading">
-          Tell me a little about your trip. All details are collected together
-          so you don't have to answer one question at a time.
-        </p>
-
-        <label class="field-label" for="currency">Preferred currency</label>
-        <select id="currency" name="currency">
-          <option value="PHP">PHP — Philippine Peso (₱)</option>
-          <option value="USD">USD — US Dollar ($)</option>
-          <option value="EUR">EUR — Euro (€)</option>
-          <option value="GBP">GBP — British Pound (£)</option>
-        </select>
-
-        <label class="field-label" for="budget">
-          Estimated total budget
-        </label>
-
-        <div class="budget-row">
-          <select id="budgetMode" aria-label="Budget preference">
-            <option value="specified">My budget</option>
-            <option value="suggest">Suggest a budget</option>
-          </select>
-          <input
-            id="budget"
-            type="number"
-            min="1"
-            step="1"
-            placeholder="Enter total budget"
-            aria-describedby="budgetHelp"
-          >
-        </div>
-
-        <span class="field-help" id="budgetHelp">
-          Enter your total budget for the whole trip, or choose Suggest a budget.
-          Estimates are per traveler.
-        </span>
-
-        <label class="field-label" for="duration">
-          How many days will you be traveling?
-        </label>
-
-        <input
-          id="duration"
-          name="duration"
-          type="number"
-          min="1"
-          max="14"
-          value="3"
-          required
-        >
-
-        <span class="field-help">For this prototype, trips can be planned for 1–14 days.</span>
-
-        <span class="field-label">What experiences do you prefer?</span>
-
-        <div class="interests">
-          ${interestsList.map((interest, index) => `
-            <label class="interest-option">
-              <input
-                type="checkbox"
-                name="interest"
-                value="${escapeHTML(interest)}"
-                ${index === 0 ? "checked" : ""}
-              >
-              <span>${escapeHTML(interest)}</span>
-            </label>
-          `).join("")}
-        </div>
-
-        <button class="submit-plan" type="submit">
-          Create my travel plan →
-        </button>
-      </form>
-    `;
-
-    const budgetMode = document.getElementById("budgetMode");
-    const budgetInput = document.getElementById("budget");
-
-    budgetMode.addEventListener("change", () => {
-      const suggest = budgetMode.value === "suggest";
-      budgetInput.disabled = suggest;
-      budgetInput.required = !suggest;
-      budgetInput.placeholder = suggest
-        ? "Budget will be suggested"
-        : "Enter total budget";
-
-      if (suggest) budgetInput.value = "";
+  if (req.method !== "POST") {
+    return res.status(405).json({
+      error: "Only POST requests are allowed."
     });
-
-    document.getElementById("tripDetailsForm").addEventListener("submit", handleTripSubmit);
   }
 
-  function handleTripSubmit(event) {
-    event.preventDefault();
+  if (!process.env.OPENAI_API_KEY) {
+    return res.status(500).json({
+      error: "Missing OPENAI_API_KEY environment variable."
+    });
+  }
 
-    const duration = Number(document.getElementById("duration").value);
-    const currency = document.getElementById("currency").value;
-    const budgetMode = document.getElementById("budgetMode").value;
-    const budgetInput = document.getElementById("budget");
-    const enteredBudget = Number(budgetInput.value);
+  try {
+    const body = req.body || {};
 
-    const interests = [
-      ...document.querySelectorAll('input[name="interest"]:checked')
-    ].map(input => input.value);
-
-    if (!Number.isInteger(duration) || duration < 1 || duration > 14) {
-      alert("Please choose a trip duration between 1 and 14 days.");
-      return;
-    }
-
-    if (interests.length === 0) {
-      alert("Please select at least one travel interest.");
-      return;
-    }
-
-    if (budgetMode === "specified" &&
-        (!Number.isFinite(enteredBudget) || enteredBudget <= 0)) {
-      alert("Please enter a valid budget or choose Suggest a budget.");
-      budgetInput.focus();
-      return;
-    }
-
-    const suggestedDailyBudget = {
-      PHP: 3500,
-      USD: 70,
-      EUR: 65,
-      GBP: 55
+    const trip = {
+      destination: String(body.destination || "").trim(),
+      currency: body.currency,
+      budgetMode: body.budgetMode,
+      budget: Number(body.budget),
+      duration: Number(body.duration),
+      interests: body.interests
     };
 
-    const suggestedTotal = suggestedDailyBudget[currency] * duration;
-    const totalBudget = budgetMode === "suggest"
-      ? suggestedTotal
-      : enteredBudget;
-
-    const isSuggested = budgetMode === "suggest";
-
-    planningArea.innerHTML = "";
-    addMessage(
-      `${isSuggested ? "Please suggest a budget." : `My total budget is ${formatMoney(enteredBudget, currency)}.`} ` +
-      `I will travel for ${duration} day(s). My interests are: ${interests.join(", ")}.`,
-      "user"
-    );
-
-    addMessage(
-      isSuggested
-        ? `A preliminary starting budget for ${duration} day(s) is ${formatMoney(totalBudget, currency)} per traveler. This is a generic planning allowance, not a destination-specific quote.`
-        : `Thanks! I'll organize a sample trip to ${destination} around your budget and interests.`
-    );
-
-    renderItinerary({
-      duration,
-      currency,
-      totalBudget,
-      interests,
-      suggested: isSuggested
-    });
-
-    tripStatus.textContent = "Sample itinerary created";
-    destinationInput.placeholder = "Start a new trip using the New trip button";
-    destinationInput.disabled = true;
-    form.querySelector("button").disabled = true;
-    scrollToBottom();
-  }
-
-  function currencySymbol(currency) {
-    return {
-      PHP: "₱",
-      USD: "$",
-      EUR: "€",
-      GBP: "£"
-    }[currency] || currency + " ";
-  }
-
-  function formatMoney(amount, currency) {
-    return currencySymbol(currency) +
-      Number(amount).toLocaleString(undefined, {
-        maximumFractionDigits: 0
+    if (
+      trip.destination.length < 2 ||
+      trip.destination.length > 160
+    ) {
+      return res.status(400).json({
+        error: "Enter a valid destination."
       });
-  }
-
-  function renderItinerary({ duration, currency, totalBudget, interests, suggested }) {
-    const allocations = [
-      { label: "Transportation", percent: 0.20 },
-      { label: "Accommodation", percent: 0.30 },
-      { label: "Food and dining", percent: 0.20 },
-      { label: "Activities and entrance fees", percent: 0.20 },
-      { label: "Other expenses", percent: 0.10 }
-    ];
-
-    const dayBudget = totalBudget / duration;
-    const interestText = interests.join(", ");
-
-    const dayCards = Array.from({ length: duration }, (_, index) => {
-      const day = index + 1;
-
-      return `
-        <section class="day-card">
-          <h4>Day ${day} — ${escapeHTML(destination)}</h4>
-
-          <div class="activity">
-            <time>8:00 AM</time>
-            <div>
-              <strong>Morning: Explore and enjoy</strong>
-              <p>
-                Select a nearby landmark, scenic spot, or local attraction
-                that matches ${escapeHTML(interests[0].toLowerCase())}.
-                Confirm its actual location and opening hours.
-              </p>
-            </div>
-          </div>
-
-          <div class="activity">
-            <time>12:00 PM</time>
-            <div>
-              <strong>Lunch and local discovery</strong>
-              <p>
-                Enjoy regional food or a locally owned restaurant.
-                Check menus and prices before visiting.
-              </p>
-            </div>
-          </div>
-
-          <div class="activity">
-            <time>2:00 PM</time>
-            <div>
-              <strong>Afternoon: Your chosen experience</strong>
-              <p>
-                Plan an activity inspired by ${escapeHTML(interestText)}.
-                Allow time for transportation, rest, and unexpected delays.
-              </p>
-            </div>
-          </div>
-
-          <div class="activity">
-            <time>6:00 PM</time>
-            <div>
-              <strong>Relax and enjoy the evening</strong>
-              <p>
-                Have dinner, explore a safe nearby area, or return to
-                your accommodation for rest.
-              </p>
-            </div>
-          </div>
-
-          <p><strong>Illustrative daily allowance:</strong>
-            ${formatMoney(dayBudget, currency)}
-          </p>
-        </section>
-      `;
-    }).join("");
-
-    const allocationRows = allocations.map(item => `
-      <tr>
-        <td>${item.label}</td>
-        <td>${formatMoney(totalBudget * item.percent, currency)}</td>
-      </tr>
-    `).join("");
-
-    planningArea.innerHTML = `
-      <article class="itinerary">
-        <h3>Your ${duration}-day trip plan ✦</h3>
-        <p class="itinerary-intro">
-          A simple planning framework for ${escapeHTML(destination)},
-          designed around ${escapeHTML(interestText)}.
-        </p>
-
-        <div class="estimate-notice">
-          <strong>Planning estimate only.</strong>
-          ${suggested
-            ? "The suggested budget uses a generic daily allowance and is not based on verified local prices."
-            : "Your entered budget is divided into planning categories. This does not guarantee the trip can be completed at these prices."}
-          This prototype does not verify actual attractions, routes, hotels,
-          restaurant availability, exchange rates, or current prices.
-          Check real details before booking.
-        </div>
-
-        ${dayCards}
-
-        <h3 style="margin-top:25px">Estimated budget breakdown</h3>
-
-        <table class="budget-table">
-          <tbody>
-            ${allocationRows}
-            <tr>
-              <td>Total planning budget</td>
-              <td>${formatMoney(totalBudget, currency)}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <p class="itinerary-intro">
-          Suggested accommodation: look for a well-reviewed property near
-          your main activities and public transportation. Compare prices,
-          accessibility, cancellation policies, and location before booking.
-        </p>
-
-        <div class="estimate-notice">
-          <strong>Travel tips:</strong>
-          Check weather forecasts, transport schedules, attraction opening
-          hours, safety guidance, accessibility, and local customs.
-          Avoid scheduling too many activities in one day.
-        </div>
-
-        <div class="itinerary-actions">
-          <button class="secondary-button" id="editBudgetButton">
-            Adjust budget
-          </button>
-          <button class="primary-button" id="newPlanButton">
-            Plan another trip
-          </button>
-        </div>
-      </article>
-    `;
-
-    document.getElementById("editBudgetButton").addEventListener("click", () => {
-      planningArea.innerHTML = "";
-      destinationInput.disabled = false;
-      form.querySelector("button").disabled = false;
-      destinationInput.placeholder = "Start a new trip using the New trip button";
-      renderPlanningForm();
-      addMessage("You can adjust your budget and preferences below.");
-      scrollToBottom();
-    });
-
-    document.getElementById("newPlanButton").addEventListener("click", resetTrip);
-  }
-
-  form.addEventListener("submit", event => {
-    event.preventDefault();
-
-    if (planningStarted) {
-      addMessage(
-        "To start planning another destination, please use the New trip button.",
-        "assistant"
-      );
-      return;
     }
 
-    startDestination(destinationInput.value);
-  });
-
-  suggestionButtons.forEach(button => {
-    button.addEventListener("click", () => {
-      startDestination(button.dataset.destination);
-    });
-  });
-
-  newTripButton.addEventListener("click", resetTrip);
-
-  destinationInput.addEventListener("keydown", event => {
-    if (event.key === "Escape") {
-      destinationInput.value = "";
+    if (!ALLOWED_CURRENCIES.includes(trip.currency)) {
+      return res.status(400).json({
+        error: "Unsupported currency."
+      });
     }
-  });
-});
+
+    if (
+      !Number.isInteger(trip.duration) ||
+      trip.duration < 1 ||
+      trip.duration > 14
+    ) {
+      return res.status(400).json({
+        error: "Duration must be between 1 and 14 days."
+      });
+    }
+
+    if (
+      !Array.isArray(trip.interests) ||
+      trip.interests.length === 0
+    ) {
+      return res.status(400).json({
+        error: "Choose at least one interest."
+      });
+    }
+
+    if (
+      trip.budgetMode === "specified" &&
+      (!Number.isFinite(trip.budget) || trip.budget <= 0)
+    ) {
+      return res.status(400).json({
+        error: "Enter a valid budget."
+      });
+    }
+
+    const research = await callOpenAI({
+      input: researchPrompt(trip),
+      useSearch: true
+    });
+
+    const draft = await callOpenAI({
+      input: itineraryPrompt(trip, research.text),
+      useSearch: true
+    });
+
+    const reviewed = await callOpenAI({
+      input: reviewPrompt(trip, draft.text),
+      useSearch: false
+    });
+
+    const sources = Array.from(
+      new Map(
+        [...research.citations, ...draft.citations]
+          .filter(source => /^https?:\/\//i.test(source.url))
+          .map(source => [source.url, source])
+      ).values()
+    );
+
+    let itinerary = reviewed.text;
+
+    if (sources.length) {
+      itinerary += "\n\n## Research Sources\n";
+      itinerary += sources
+        .map(source => `- [${source.title}](${source.url})`)
+        .join("\n");
+    }
+
+    return res.status(200).json({
+      itinerary,
+      sources,
+      researched: true,
+      reviewed: true
+    });
+  } catch (error) {
+    console.error("TripEase error:", error);
+
+    return res.status(500).json({
+      error: error.message || "Unable to generate itinerary."
+    });
+  }
+};
