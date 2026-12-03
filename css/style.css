@@ -343,3 +343,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .result-block, .day-card, .budget-item { break-inside: avoid; box-shadow: none; }
   .day-heading { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: inherit;
+    font-weight: 700;
+}
+
+.brand-logo {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    display: block;
+}
