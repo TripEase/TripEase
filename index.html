@@ -4,104 +4,148 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="TripEase - Your personalized AI travel planning assistant">
-  <title>TripEase | Smart Travel Planner</title>
+  <meta name="theme-color" content="#07152e">
+  <meta name="description" content="TripEase AI makes personalized travel planning easier, smarter, and more convenient.">
+  <title>TripEase AI | Smart Travel Planning</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/script.js" defer></script>
 </head>
 
 <body>
   <div class="app">
 
-    <aside class="sidebar">
-      <a class="brand" href="index.html">
-        <span class="brand-icon">✦</span>
-        <span>Trip<span class="brand-accent">Ease</span></span>
+    <aside class="sidebar" aria-label="TripEase sidebar">
+      <a class="brand" href="index.html" aria-label="TripEase home">
+        <img src="assets/tripease-logo.png" alt="TripEase logo">
+        <span>Trip<span class="brand-accent">Ease</span><small>AI TRAVEL ASSISTANT</small></span>
       </a>
 
-      <p class="sidebar-description">
-        Your personal AI-powered travel planning partner.
-      </p>
-
-      <button id="newTripButton" class="new-trip-button">
-        ＋ Plan a New Trip
+      <button class="new-chat" id="newTripButton">
+        <span aria-hidden="true">＋</span> New trip
       </button>
 
-      <div class="sidebar-section">
-        <span class="sidebar-label">YOUR JOURNEY</span>
-        <div id="progressSteps" class="progress-steps">
-          <div class="progress-step active"> <span>1</span> Destination</div>
-          <div class="progress-step"><span>2</span> Preferences</div>
-          <div class="progress-step"><span>3</span> Your itinerary</div>
-        </div>
-      </div>
+      <div class="side-label">YOUR TRIP</div>
+      <div class="trip-status" id="tripStatus">Ready to explore</div>
 
-      <div class="sidebar-note">
-        <span>✧</span>
-        <p>Discover places, experiences, and memories worth traveling for.</p>
+      <div class="side-tip">
+        <span class="tip-icon" aria-hidden="true">✦</span>
+        <strong>Your journey, simplified.</strong>
+        <p>Tell us where you want to go. We'll help organize your trip.</p>
       </div>
 
       <div class="sidebar-bottom">
-        <span class="status-dot"></span>
-        TripEase Travel Assistant
+        <div class="online-dot"></div>
+        TripEase AI <span>Prototype</span>
       </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
-        <div>
-          <span class="topbar-title">TRIPEASE AI</span>
-          <span class="topbar-subtitle">Your journey starts here</span>
+        <div class="mobile-brand">
+          <img src="assets/tripease-logo.png" alt="">
+          <strong>TripEase AI</strong>
         </div>
-        <span class="online-badge"><span></span> Ready to plan</span>
-      </header>
 
-      <section class="chat-container">
-        <div id="welcomeSection" class="welcome">
-          <div class="welcome-icon">✈</div>
-          <span class="eyebrow">YOUR NEXT ADVENTURE</span>
-          <h1>Where would you<br><span>love to go?</span></h1>
-          <p>
-            Tell me your destination and I'll help you create a personalized,
-            budget-conscious travel itinerary.
-          </p>
-
-          <div class="destination-suggestions">
-            <button class="destination-chip" data-destination="Cebu, Philippines">Cebu</button>
-            <button class="destination-chip" data-destination="Baguio, Philippines">Baguio</button>
-            <button class="destination-chip" data-destination="Palawan, Philippines">Palawan</button>
-            <button class="destination-chip" data-destination="Tokyo, Japan">Tokyo</button>
+        <div class="assistant-heading">
+          <div class="status-avatar">
+            <img src="assets/tripease-logo.png" alt="">
+          </div>
+          <div>
+            <h1>TripEase AI</h1>
+            <p><span class="online-dot"></span> Your smart travel companion</p>
           </div>
         </div>
 
-        <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+        <a href="#about" class="about-link">About TripEase <span>↗</span></a>
+      </header>
 
-        <form id="chatForm" class="chat-form">
-          <textarea
-            id="chatInput"
-            rows="1"
-            placeholder="Enter your destination..."
-            aria-label="Enter your destination"
-            required
-          ></textarea>
-          <button id="sendButton" type="submit" aria-label="Send message">➤</button>
-        </form>
+      <section class="workspace" aria-label="Travel planning chat">
+        <div class="chat-scroll" id="chatScroll">
+          <div class="welcome" id="welcome">
+            <div class="hero-logo">
+              <img src="assets/tripease-logo.png" alt="TripEase travel logo">
+            </div>
 
-        <p class="input-hint">
-          Enter a destination to begin planning your personalized trip.
-        </p>
+            <div class="eyebrow"><span>✦</span> YOUR NEXT ADVENTURE STARTS HERE</div>
+
+            <h2>Where would you like<br>to <span>go next?</span></h2>
+
+            <p class="welcome-text">
+              I'm TripEase, your AI-powered travel planning assistant.
+              Discover places, organize your days, and plan around your budget.
+            </p>
+
+            <div class="suggestions" aria-label="Travel inspiration">
+              <button class="suggestion" data-destination="A relaxing beach destination">
+                <span class="suggestion-icon">☀</span>
+                <span><strong>Beach getaway</strong><small>Relax, recharge, and enjoy the coast</small></span>
+                <span class="suggestion-arrow">↗</span>
+              </button>
+
+              <button class="suggestion" data-destination="An adventurous nature destination">
+                <span class="suggestion-icon">⌁</span>
+                <span><strong>Adventure trip</strong><small>Nature, hiking, and outdoor thrills</small></span>
+                <span class="suggestion-arrow">↗</span>
+              </button>
+
+              <button class="suggestion" data-destination="A destination rich in culture and food">
+                <span class="suggestion-icon">◇</span>
+                <span><strong>Culture & food</strong><small>Discover local flavors and heritage</small></span>
+                <span class="suggestion-arrow">↗</span>
+              </button>
+
+              <button class="suggestion" data-destination="An affordable budget-friendly destination">
+                <span class="suggestion-icon">₱</span>
+                <span><strong>Budget travel</strong><small>Make every peso go further</small></span>
+                <span class="suggestion-arrow">↗</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="messages" id="chatMessages" aria-live="polite"></div>
+          <div id="planningArea"></div>
+        </div>
+
+        <div class="composer-wrap">
+          <form class="composer" id="destinationForm">
+            <label class="sr-only" for="destinationInput">Enter your destination</label>
+            <input
+              id="destinationInput"
+              type="text"
+              maxlength="180"
+              placeholder="Where do you want to travel?"
+              autocomplete="off"
+              required
+            >
+            <button type="submit" aria-label="Send destination">↑</button>
+          </form>
+          <p class="composer-note">TripEase can make mistakes. Always verify travel details and prices.</p>
+        </div>
       </section>
 
-      <footer class="footer">
-        <span>✦ TripEase</span>
-        <span>Travel thoughtfully. Explore freely.</span>
+      <section class="about-section" id="about">
+        <div class="about-inner">
+          <span class="eyebrow">TRAVEL, MADE EASIER</span>
+          <h2>Less planning stress.<br><span>More meaningful journeys.</span></h2>
+          <p>TripEase helps travelers organize thoughtful, affordable, and personalized adventures.</p>
+          <div class="about-features">
+            <div><span>✦</span><strong>Personalized</strong><small>Built around your interests</small></div>
+            <div><span>₱</span><strong>Budget-conscious</strong><small>Plan with spending in mind</small></div>
+            <div><span>⌁</span><strong>Easy to follow</strong><small>Clear day-by-day schedules</small></div>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <span>© 2026 TripEase AI</span>
+        <span>Explore thoughtfully. Travel confidently.</span>
       </footer>
     </main>
   </div>
-
-  <script src="js/script.js"></script>
 </body>
 </html>
