@@ -3,196 +3,114 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <title>TripEase AI — Your Smart Travel Planner</title>
-
-  <meta
-    name="description"
-    content="Plan personalized, practical, and budget-conscious trips with TripEase AI."
-  >
-
-  <meta name="theme-color" content="#f8f5ec">
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet"
-  >
-
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071426">
+  <meta name="description" content="TripEase creates personalized, budget-conscious travel itineraries.">
+  <title>TripEase AI | Your Smart Travel Companion</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
-
 <body>
-
 <div class="app">
 
   <aside class="sidebar" id="sidebar">
-
     <div class="brand">
-      <img src="assets/tripease-logo.png" alt="TripEase logo">
-      <span>TripEase <small>AI</small></span>
+      <div class="brand-icon">✈</div>
+      <div>
+        <strong>TripEase <span>AI</span></strong>
+        <small>Your smart travel companion</small>
+      </div>
     </div>
 
-    <button class="new-chat-button" id="newTripButton">
-      <span>＋</span> New chat
-    </button>
+    <button class="new-chat" id="newTrip">＋ New trip</button>
 
-    <div class="sidebar-label">RECENT CHATS</div>
-
-    <div class="recent-chats" id="recentChats">
-      <p class="empty-history">No chats yet</p>
+    <p class="side-label">YOUR TRAVEL PLANS</p>
+    <div id="history" class="history">
+      <p class="muted">Your trips will appear here.</p>
     </div>
 
-    <div class="sidebar-footer">
+    <div class="sidebar-bottom">
       <span class="status-dot"></span>
-      Your smart travel companion
+      Offline planner available
     </div>
-
   </aside>
 
-  <main class="main-panel">
-
+  <main class="main">
     <header class="topbar">
-
-      <button
-        class="mobile-menu"
-        id="mobileMenuButton"
-        aria-label="Open navigation"
-      >
-        ☰
-      </button>
-
-      <img src="assets/tripease-logo.png" alt="" class="topbar-logo">
-
-      <div class="topbar-title">
-        <h1>TripEase AI</h1>
-        <div class="online-status">
-          <span class="status-dot"></span>
-          Online · Ready to plan
-        </div>
+      <button class="menu-button" id="menuButton" aria-label="Open menu">☰</button>
+      <div class="avatar">✈</div>
+      <div>
+        <strong>TripEase AI</strong>
+        <small><span class="status-dot"></span> Ready to plan</small>
       </div>
-
-      <div class="topbar-badge">
-        <span>✦</span> SMART TRAVEL
-      </div>
-
+      <div class="top-tag">SMART TRAVEL PLANNER</div>
     </header>
 
     <section class="conversation" id="conversation">
-
       <div class="welcome" id="welcome">
-
-        <div class="hero-logo">
-          <img src="assets/tripease-logo.png" alt="TripEase AI">
-          <span class="orbit orbit-one"></span>
-          <span class="orbit orbit-two"></span>
+        <div class="hero-orb">
+          <div class="hero-plane">✈</div>
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
         </div>
 
-        <div class="eyebrow">
-          YOUR NEXT ADVENTURE STARTS HERE
-        </div>
-
-        <h2>
-          Hi, I'm <span>TripEase AI</span> ✈
-        </h2>
-
-        <p class="welcome-description">
-          Your personalized travel guide. Discover real destinations,
-          explore unforgettable experiences, and build a complete
-          itinerary that fits your budget.
+        <p class="eyebrow">YOUR NEXT ADVENTURE STARTS HERE</p>
+        <h1>Travel smarter.<br><span>Explore further.</span></h1>
+        <p class="welcome-text">
+          Tell me where you want to go. I'll help you build a
+          personalized itinerary that fits your interests and budget.
         </p>
 
-        <div class="suggestion-grid">
-
-          <button class="suggestion-card" data-interest="Relaxation and leisure">
-            <span class="suggestion-icon">☀</span>
-            <span>
-              <strong>Beach getaway</strong>
-              <small>Relaxing beaches and peaceful escapes</small>
-            </span>
+        <div class="suggestions">
+          <button class="suggestion" data-destination="Cebu">
+            <span>🌊</span>
+            <div><strong>Beach escape</strong><small>Explore Cebu</small></div>
           </button>
-
-          <button class="suggestion-card" data-interest="Adventure and outdoor activities">
-            <span class="suggestion-icon">⛰</span>
-            <span>
-              <strong>Adventure trip</strong>
-              <small>Hiking, nature and outdoor thrills</small>
-            </span>
+          <button class="suggestion" data-destination="Baguio">
+            <span>🏔️</span>
+            <div><strong>Mountain getaway</strong><small>Discover Baguio</small></div>
           </button>
-
-          <button class="suggestion-card" data-interest="Food and cultural exploration">
-            <span class="suggestion-icon">♜</span>
-            <span>
-              <strong>Culture & food</strong>
-              <small>Local cuisine, history and culture</small>
-            </span>
+          <button class="suggestion" data-destination="Manila">
+            <span>🏛️</span>
+            <div><strong>Culture & food</strong><small>Explore Manila</small></div>
           </button>
-
-          <button class="suggestion-card" data-interest="Budget travel">
-            <span class="suggestion-icon">◇</span>
-            <span>
-              <strong>Budget travel</strong>
-              <small>Great experiences without overspending</small>
-            </span>
+          <button class="suggestion" data-destination="Tokyo">
+            <span>🌃</span>
+            <div><strong>City adventure</strong><small>Visit Tokyo</small></div>
           </button>
-
         </div>
 
+        <div class="supported-note">
+          <span>✦</span>
+          Works without an AI account or API key.
+        </div>
       </div>
 
-      <div
-        class="chat-messages"
-        id="chatMessages"
-        aria-live="polite"
-        aria-label="Conversation"
-      ></div>
-
+      <div id="chatMessages" aria-live="polite"></div>
     </section>
 
-    <footer class="composer-area">
-
+    <section class="composer-area">
       <form id="destinationForm" class="composer">
-
-        <label class="sr-only" for="destinationInput">
-          Enter your destination or travel request
-        </label>
-
+        <label class="sr-only" for="destinationInput">Destination</label>
         <input
-          type="text"
           id="destinationInput"
+          type="text"
+          maxlength="120"
           placeholder="Where would you like to go?"
           autocomplete="off"
-          maxlength="160"
           required
         >
-
-        <button
-          type="submit"
-          id="sendButton"
-          aria-label="Send message"
-        >
-          <span>↑</span>
-        </button>
-
+        <button type="submit" id="sendButton" aria-label="Plan trip">➜</button>
       </form>
-
       <p class="disclaimer">
-        TripEase AI can make mistakes. Always confirm prices, opening hours,
-        and travel requirements with official sources.
+        Offline itinerary data is curated for supported destinations.
+        Costs are estimates and may change.
       </p>
-
-    </footer>
-
+    </section>
   </main>
-
 </div>
 
-<div class="toast" id="toast" role="status"></div>
+<div id="toast" class="toast" role="status"></div>
 
 <script src="js/script.js"></script>
-
 </body>
 </html>
