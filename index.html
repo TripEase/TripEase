@@ -3,122 +3,122 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#071426">
-  <meta name="description" content="TripEase - Your personalized travel planning companion.">
-  <title>TripEase AI | Smart Travel Planner</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101a35">
+  <meta name="description" content="TripEase makes personalized, budget-conscious travel planning easier.">
+  <title>TripEase AI — Your Smart Travel Planner</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div class="app">
+  <div class="app-shell">
 
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <img src="assets/tripease-logo.png" alt="TripEase logo" class="logo">
-      <div>
-        <strong>TripEase <span>AI</span></strong>
-        <small>Your smart travel companion</small>
-      </div>
-    </div>
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="TripEase home">
+        <img src="assets/tripease-logo.png" alt="" class="brand-logo">
+        <span>TripEase <small>TRAVEL INTELLIGENCE</small></span>
+      </a>
 
-    <button class="new-chat" id="newTrip">＋ New trip</button>
+      <button class="new-chat" id="newTripButton" type="button">
+        <span aria-hidden="true">＋</span> New trip
+      </button>
 
-    <p class="side-label">RECENT TRIPS</p>
-    <div class="history" id="history">
-      <p class="muted">Your trips will appear here.</p>
-    </div>
-
-    <div class="sidebar-bottom">
-      <span class="status-dot"></span>
-      Offline planner available
-    </div>
-  </aside>
-
-  <main class="main">
-    <header class="topbar">
-      <button class="menu-button" id="menuButton" aria-label="Open menu">☰</button>
-
-      <img src="assets/tripease-logo.png" alt="" class="logo header-logo">
-
-      <div>
-        <strong>TripEase AI</strong>
-        <small><span class="status-dot"></span> Ready to plan</small>
+      <div class="sidebar-label">RECENT TRIPS</div>
+      <div id="recentChats" class="recent-chats">
+        <p class="empty-history">Your trip history will appear here.</p>
       </div>
 
-      <div class="top-tag">SMART TRAVEL PLANNER</div>
-    </header>
-
-    <section class="conversation" id="conversation">
-      <div class="welcome" id="welcome">
-        <div class="hero-logo-container">
-          <div class="hero-glow"></div>
-          <img src="assets/tripease-logo.png" alt="TripEase travel assistant" class="hero-logo">
-        </div>
-
-        <p class="eyebrow">YOUR NEXT ADVENTURE STARTS HERE</p>
-
-        <h1>Travel smarter.<br><span>Explore further.</span></h1>
-
-        <p class="welcome-text">
-          Tell me where you want to go. Plan your trip around
-          your interests, travel duration, and budget.
-          Let's make your next adventure easier.
-        </p>
-
-        <div class="suggestions">
-          <button class="suggestion" data-destination="Cebu">
-            <span>🌊</span>
-            <div><strong>Beach escape</strong><small>Discover Cebu</small></div>
-          </button>
-
-          <button class="suggestion" data-destination="Baguio">
-            <span>🏔️</span>
-            <div><strong>Mountain getaway</strong><small>Explore Baguio</small></div>
-          </button>
-
-          <button class="suggestion" data-destination="Manila">
-            <span>🏛️</span>
-            <div><strong>Culture & food</strong><small>Discover Manila</small></div>
-          </button>
-
-          <button class="suggestion" data-destination="Tokyo">
-            <span>🌃</span>
-            <div><strong>City adventure</strong><small>Explore Tokyo</small></div>
-          </button>
-        </div>
-
-        <div class="supported-note">
-          ✦ No personal AI account or API key required
-        </div>
+      <div class="sidebar-bottom">
+        <span class="status-dot"></span>
+        <span>Planner ready</span>
+        <span class="offline-badge">LOCAL</span>
       </div>
+    </aside>
 
-      <div id="chatMessages" aria-live="polite"></div>
-    </section>
+    <main class="main-panel">
+      <header class="topbar">
+        <button id="mobileMenuButton" class="icon-button" type="button"
+          aria-label="Open navigation" aria-expanded="false">☰</button>
 
-    <section class="composer-area">
-      <form id="destinationForm" class="composer">
-        <label class="sr-only" for="destinationInput">Destination</label>
-        <input
-          id="destinationInput"
-          type="text"
-          maxlength="120"
-          placeholder="Where would you like to go?"
-          autocomplete="off"
-          required
-        >
-        <button type="submit" id="sendButton" aria-label="Start planning">➜</button>
-      </form>
+        <img src="assets/tripease-logo.png" alt="" class="top-logo">
 
-      <p class="disclaimer">
-        Offline itinerary data is curated. Prices and schedules
-        may change. Verify details before traveling.
-      </p>
-    </section>
-  </main>
-</div>
+        <div class="top-title">
+          <strong>TripEase</strong>
+          <span><span class="status-dot"></span> Your travel companion</span>
+        </div>
 
-<div id="toast" class="toast" role="status"></div>
+        <div class="top-right">
+          <span class="secure-label">✦ PRIVATE PLANNER</span>
+        </div>
+      </header>
 
-<script src="js/script.js"></script>
+      <section class="conversation" id="conversation" aria-live="polite">
+        <div class="welcome" id="welcome">
+          <div class="hero-orb">
+            <img src="assets/tripease-logo.png" alt="TripEase travel assistant">
+            <span class="orb-ring ring-one"></span>
+            <span class="orb-ring ring-two"></span>
+          </div>
+
+          <div class="eyebrow"><span class="eyebrow-line"></span> YOUR NEXT JOURNEY STARTS HERE</div>
+
+          <h1>Explore more.<br><span>Plan smarter.</span></h1>
+
+          <p class="welcome-copy">
+            Tell me where you want to go. I'll help organize your days,
+            discover well-known attractions, and estimate your trip budget.
+          </p>
+
+          <div class="feature-grid">
+            <button class="suggestion-card" type="button" data-destination="Boracay, Philippines">
+              <span class="feature-icon">⌁</span>
+              <span><strong>Beach escape</strong><small>Sun, sea and slow days</small></span>
+              <span class="card-arrow">↗</span>
+            </button>
+
+            <button class="suggestion-card" type="button" data-destination="Tokyo, Japan">
+              <span class="feature-icon">⌖</span>
+              <span><strong>City adventure</strong><small>Culture, food and discovery</small></span>
+              <span class="card-arrow">↗</span>
+            </button>
+
+            <button class="suggestion-card" type="button" data-destination="Baguio, Philippines">
+              <span class="feature-icon">◇</span>
+              <span><strong>Nature retreat</strong><small>Mountain air and scenery</small></span>
+              <span class="card-arrow">↗</span>
+            </button>
+
+            <button class="suggestion-card" type="button" data-destination="Singapore">
+              <span class="feature-icon">◈</span>
+              <span><strong>Budget explorer</strong><small>Make every day count</small></span>
+              <span class="card-arrow">↗</span>
+            </button>
+          </div>
+
+          <div class="supported-note">
+            <span>◎</span> Philippines & selected international destinations
+          </div>
+        </div>
+
+        <div id="chatMessages" class="chat-messages"></div>
+      </section>
+
+      <div class="composer-wrap">
+        <form id="destinationForm" class="composer">
+          <label class="sr-only" for="destinationInput">Enter your destination</label>
+          <input id="destinationInput" type="text" maxlength="160"
+            placeholder="Where would you like to go?"
+            autocomplete="off" required>
+          <button id="sendButton" type="submit" aria-label="Send destination">
+            <span aria-hidden="true">↑</span>
+          </button>
+        </form>
+        <p class="composer-note">TripEase estimates are for planning only. Prices and availability may change.</p>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/script.js"></script>
 </body>
 </html>
