@@ -1,24 +1,17 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <meta
-    name="description"
-    content="TripEase AI helps travelers create personalized, budget-conscious travel itineraries."
-  >
+  <meta name="theme-color" content="#081426">
+  <meta name="description" content="TripEase - your smart, budget-conscious travel planning partner.">
 
-  <title>TripEase AI | Your Smart Travel Planning Partner</title>
+  <title>TripEase | Smart Travel Planner</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-  <link
-    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet"
-  >
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -33,344 +26,180 @@
 
   <div class="app-shell">
 
-    <!-- SIDEBAR -->
-
     <aside class="sidebar" id="sidebar">
 
-      <a href="index.html" class="brand" aria-label="TripEase homepage">
-
-        <div class="brand-icon">
+      <a href="index.html" class="brand">
+        <span class="brand-icon">
           <svg viewBox="0 0 48 48" aria-hidden="true">
-            <path
-              d="M8 28L24 7L40 28L24 41Z"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3"
-              stroke-linejoin="round"
-            />
-            <path
-              d="M17 27L24 18L31 27"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3"
-              stroke-linecap="round"
-            />
+            <path d="M24 4L43 37H5L24 4Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M24 14L34 32H14L24 14Z" fill="currentColor" opacity=".28"/>
+            <path d="M24 14L27.5 27L24 32L20.5 27L24 14Z" fill="currentColor"/>
           </svg>
-        </div>
-
-        <span class="brand-name">
-          Trip<span>Ease</span>
         </span>
-
+        <span class="brand-name">Trip<span>Ease</span></span>
       </a>
 
       <div class="sidebar-label">YOUR TRAVEL SPACE</div>
 
       <button class="new-trip-button" id="newTripButton">
-        <span class="plus-icon">＋</span>
-        <span>Plan a new trip</span>
+        <span>＋</span> Start a new trip
       </button>
 
-      <div class="sidebar-divider"></div>
-
-      <div class="progress-heading">
-        <span>Trip planning</span>
-        <span id="stepCounter">0 / 4</span>
+      <div class="sidebar-card">
+        <div class="sidebar-card-icon">✦</div>
+        <h3>Your next adventure</h3>
+        <p>Tell TripEase where you want to go. We'll help organize your journey.</p>
       </div>
 
-      <div class="progress-track">
-        <div class="progress-fill" id="progressFill"></div>
-      </div>
-
-      <div class="progress-steps" id="progressSteps">
-
-        <div class="progress-step" data-step="destination">
-          <span class="step-icon">⌖</span>
-          <span>Destination</span>
-          <span class="step-check"></span>
+      <div class="sidebar-info">
+        <div class="info-heading">
+          <span class="status-dot"></span>
+          TRAVEL PLANNER
         </div>
-
-        <div class="progress-step" data-step="budget">
-          <span class="step-icon">₱</span>
-          <span>Budget</span>
-          <span class="step-check"></span>
-        </div>
-
-        <div class="progress-step" data-step="duration">
-          <span class="step-icon">◷</span>
-          <span>Trip duration</span>
-          <span class="step-check"></span>
-        </div>
-
-        <div class="progress-step" data-step="interests">
-          <span class="step-icon">✧</span>
-          <span>Your interests</span>
-          <span class="step-check"></span>
-        </div>
-
+        <p>Ready to help you explore.</p>
       </div>
 
       <div class="sidebar-bottom">
-
-        <div class="sidebar-tip">
-          <div class="tip-icon">✦</div>
-          <div>
-            <strong>Your next adventure starts here.</strong>
-            <p>Discover destinations, plan smarter, and travel within your budget.</p>
-          </div>
+        <div class="mini-logo">TE</div>
+        <div>
+          <strong>TripEase</strong>
+          <span>Your smart travel partner</span>
         </div>
-
-        <div class="sidebar-footer">
-          <span class="status-dot"></span>
-          <span>TripEase AI planning assistant</span>
-        </div>
-
       </div>
 
     </aside>
 
-    <!-- MAIN CONTENT -->
-
-    <main class="main-content">
+    <main class="main-panel">
 
       <header class="topbar">
-
-        <button
-          class="mobile-menu-button"
-          id="mobileMenuButton"
-          aria-label="Toggle navigation"
-          aria-expanded="false"
-        >
-          ☰
-        </button>
+        <button class="mobile-menu" id="mobileMenu" aria-label="Toggle navigation">☰</button>
 
         <div class="topbar-title">
-          <span class="topbar-eyebrow">YOUR PERSONAL TRAVEL ASSISTANT</span>
-          <h1>TripEase <span>AI</span></h1>
+          <span class="eyebrow">TRIPEASE AI</span>
+          <span class="topbar-subtitle">Your personal travel planner</span>
         </div>
 
-        <div class="online-badge">
+        <div class="topbar-status">
           <span class="status-dot"></span>
-          <span>Ready to plan</span>
+          <span>Planner ready</span>
         </div>
-
       </header>
 
-      <!-- WELCOME -->
+      <section class="chat-layout">
 
-      <section class="welcome-section" id="welcomeSection">
+        <div class="welcome-section" id="welcomeSection">
 
-        <div class="welcome-content">
-
-          <div class="welcome-pill">
-            <span>✦</span>
-            SMART TRAVEL. YOUR WAY.
+          <div class="hero-badge">
+            <span>✧</span> YOUR JOURNEY STARTS HERE
           </div>
 
-          <h2>
-            Where do you want<br>
-            to <span>go next?</span>
-          </h2>
-
-          <p class="welcome-description">
-            Tell me your dream destination. I'll help you turn it into
-            a personalized, budget-conscious travel plan.
-          </p>
-
-        </div>
-
-        <div class="welcome-art" aria-hidden="true">
-
-          <div class="art-ring ring-one"></div>
-          <div class="art-ring ring-two"></div>
-
-          <div class="art-globe">
-            <svg viewBox="0 0 220 220">
-              <defs>
-                <linearGradient id="globeGradient" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#60e6d0"/>
-                  <stop offset="100%" stop-color="#3879ff"/>
-                </linearGradient>
-              </defs>
-
-              <circle cx="110" cy="110" r="88" fill="url(#globeGradient)" opacity=".16"/>
-              <circle cx="110" cy="110" r="78" fill="none" stroke="#75dcd8" stroke-width="1.5"/>
-
-              <ellipse cx="110" cy="110" rx="34" ry="78" fill="none" stroke="#75dcd8" stroke-width="1.2"/>
-              <ellipse cx="110" cy="110" rx="78" ry="30" fill="none" stroke="#75dcd8" stroke-width="1.2"/>
-              <ellipse cx="110" cy="110" rx="78" ry="55" fill="none" stroke="#75dcd8" stroke-width="1.2"/>
-
-              <path
-                d="M70 58L94 49L115 61L126 80L116 91L103 87L91 105L79 100L69 81Z"
-                fill="#72e4c7"
-                opacity=".75"
-              />
-
-              <path
-                d="M123 112L145 105L157 123L147 145L128 151L116 133Z"
-                fill="#72e4c7"
-                opacity=".75"
-              />
-
-              <circle cx="110" cy="110" r="5" fill="#ffffff"/>
+          <div class="hero-icon">
+            <div class="hero-icon-ring"></div>
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <path d="M60 10L110 96H10L60 10Z" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".35"/>
+              <path d="M60 25L95 86H25L60 25Z" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M60 25L67 68L60 86L53 68L60 25Z" fill="currentColor"/>
+              <circle cx="60" cy="60" r="6" fill="#071426"/>
             </svg>
           </div>
 
-          <div class="floating-tag tag-top">
-            <span>✧</span> Personalized
+          <h1>Where will your<br><span>next adventure</span> take you?</h1>
+
+          <p class="hero-description">
+            Tell me your destination. I'll help you create a personalized,
+            organized travel itinerary that fits your interests and budget.
+          </p>
+
+          <div class="feature-pills">
+            <span>✦ Personalized plans</span>
+            <span>₱ Budget-conscious</span>
+            <span>⌁ Day-by-day schedules</span>
           </div>
 
-          <div class="floating-tag tag-bottom">
-            <span>₱</span> Budget-friendly
-          </div>
+          <div class="suggestion-heading">GET INSPIRED</div>
 
-        </div>
-
-        <div class="welcome-bottom">
-          <span class="welcome-bottom-icon">↘</span>
-          Start by entering your destination below.
-        </div>
-
-      </section>
-
-      <!-- CHAT -->
-
-      <section
-        class="chat-section"
-        id="chatSection"
-        aria-label="TripEase conversation"
-      >
-
-        <div
-          class="chat-messages"
-          id="chatMessages"
-          aria-live="polite"
-          aria-relevant="additions"
-        ></div>
-
-      </section>
-
-      <!-- CHAT INPUT -->
-
-      <section class="composer-area">
-
-        <form class="chat-form" id="chatForm">
-
-          <label for="chatInput" class="visually-hidden">
-            Enter your destination or travel details
-          </label>
-
-          <textarea
-            id="chatInput"
-            name="message"
-            rows="1"
-            maxlength="1500"
-            placeholder="Tell me where you want to go..."
-            required
-          ></textarea>
-
-          <div class="composer-bottom">
-
-            <div class="composer-hint">
-              <span>✦</span>
-              Your personal travel planning partner
-            </div>
-
-            <button
-              class="send-button"
-              id="sendButton"
-              type="submit"
-              aria-label="Send message"
-            >
-              <span>Send</span>
-              <span class="send-arrow">↗</span>
+          <div class="destination-suggestions">
+            <button class="destination-card" data-destination="Baguio">
+              <span class="destination-emoji">🏔️</span>
+              <span>
+                <strong>Baguio</strong>
+                <small>Mountain escape</small>
+              </span>
+              <span class="card-arrow">↗</span>
             </button>
 
+            <button class="destination-card" data-destination="Cebu">
+              <span class="destination-emoji">🌊</span>
+              <span>
+                <strong>Cebu</strong>
+                <small>Island adventure</small>
+              </span>
+              <span class="card-arrow">↗</span>
+            </button>
+
+            <button class="destination-card" data-destination="Manila">
+              <span class="destination-emoji">🏙️</span>
+              <span>
+                <strong>Manila</strong>
+                <small>History and city life</small>
+              </span>
+              <span class="card-arrow">↗</span>
+            </button>
+
+            <button class="destination-card" data-destination="Singapore">
+              <span class="destination-emoji">🌃</span>
+              <span>
+                <strong>Singapore</strong>
+                <small>Modern city discovery</small>
+              </span>
+              <span class="card-arrow">↗</span>
+            </button>
           </div>
 
-        </form>
-
-        <p class="disclaimer">
-          TripEase provides planning assistance. Prices, schedules,
-          availability, and travel conditions should be verified before booking.
-        </p>
-
-      </section>
-
-      <!-- ABOUT -->
-
-      <footer class="main-footer">
-
-        <div class="footer-brand">
-          Trip<span>Ease</span>
         </div>
 
-        <p>
-          Smart planning. Meaningful journeys. Better travel experiences.
-        </p>
+        <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
 
-        <a href="#about" id="aboutLink">About TripEase</a>
+        <div class="chat-composer-area">
 
-      </footer>
+          <div class="composer-tip" id="composerTip">
+            <span>✦</span>
+            Start with a destination, like “Baguio” or “Tokyo”.
+          </div>
+
+          <form class="chat-form" id="chatForm">
+            <label for="chatInput" class="sr-only">Message TripEase</label>
+
+            <textarea
+              id="chatInput"
+              rows="1"
+              maxlength="1200"
+              placeholder="Where would you like to go?"
+              autocomplete="off"
+              required
+            ></textarea>
+
+            <button type="submit" id="sendButton" aria-label="Send message">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12L19 5L14 19L11 13L5 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M11 13L19 5" stroke="currentColor" stroke-width="1.8"/>
+              </svg>
+            </button>
+          </form>
+
+          <div class="composer-footer">
+            <span>TripEase · Smart planning made simple</span>
+            <span>Prices and schedules are estimates</span>
+          </div>
+
+        </div>
+
+      </section>
 
     </main>
 
   </div>
 
-  <!-- ABOUT MODAL -->
-
-  <dialog class="about-modal" id="aboutModal">
-
-    <div class="modal-content">
-
-      <button
-        class="modal-close"
-        id="closeAboutModal"
-        aria-label="Close about window"
-      >
-        ×
-      </button>
-
-      <div class="welcome-pill">ABOUT TRIPEASE</div>
-
-      <h2>Your smart travel planning partner.</h2>
-
-      <p>
-        TripEase is an AI-assisted travel planning platform designed to
-        make travel easier, more affordable, and more accessible.
-      </p>
-
-      <p>
-        It helps travelers organize personalized itineraries, estimate
-        expenses, discover local attractions, and explore meaningful
-        cultural experiences.
-      </p>
-
-      <div class="modal-feature">
-        <span>✦</span>
-        Personalized travel plans
-      </div>
-
-      <div class="modal-feature">
-        <span>₱</span>
-        Budget-conscious recommendations
-      </div>
-
-      <div class="modal-feature">
-        <span>⌖</span>
-        Local tourism and community discovery
-      </div>
-
-      <div class="modal-feature">
-        <span>♡</span>
-        Accessibility and inclusive travel
-      </div>
-
-    </div>
-
-  </dialog>
-
   <script src="js/script.js"></script>
-
 </body>
 </html>
