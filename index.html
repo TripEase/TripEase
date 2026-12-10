@@ -4,77 +4,68 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#08111f">
-  <meta name="description" content="TripEase creates personalized, detailed travel itineraries and budget estimates.">
-  <title>TripEase | Your Smart Travel Planning Partner</title>
+  <meta name="theme-color" content="#101b2b">
+  <title>TripEase | Complete Travel Itinerary</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
 <header class="topbar">
   <a class="brand" href="#">
-    <img src="assets/tripease-logo.png" alt="TripEase logo">
+    <img src="assets/tripease-logo.png" alt="TripEase logo" class="logo">
     <span>TripEase</span>
   </a>
-  <button id="themeToggle" class="theme-btn" type="button">☀ Light mode</button>
+  <button id="themeToggle" class="theme-toggle" type="button">☀ Light mode</button>
 </header>
 
 <main>
   <section class="hero">
-    <span class="eyebrow">YOUR PERSONAL TRAVEL COMPANION</span>
-    <h1>Every journey starts<br><span>with a better plan.</span></h1>
-    <p>Tell us where you're going. We'll organize your journey, day by day.</p>
+    <span class="eyebrow">YOUR SMART TRAVEL PLANNING PARTNER</span>
+    <h1>Your journey,<br><span>planned from beginning to end.</span></h1>
+    <p>Get a detailed travel itinerary with accommodation, attractions, restaurants, transportation, daily schedules and a complete budget breakdown.</p>
   </section>
 
   <section class="workspace">
-    <aside class="panel assistant">
-      <div class="assistant-heading">
-        <div class="avatar">✦</div>
+    <aside class="assistant-panel">
+      <div class="assistant-title">
+        <div class="assistant-icon">✦</div>
         <div>
           <strong>TripEase Assistant</strong>
           <small>Your travel planning partner</small>
         </div>
       </div>
 
-      <div class="assistant-message">
-        Hello, traveler! ✨
+      <div class="assistant-message" id="assistantMessage">
+        Hello, traveler! Where would you like to go?
 
-        <br><br>
-
-        Where are you coming from, and where would you like to go?
-
-        <br><br>
-
-        I'll prepare a complete travel plan with accommodation suggestions,
-        restaurants, attractions, transportation, daily schedules, free time
-        and an itemized budget.
+        Enter your origin and destination. I'll prepare a complete travel plan with detailed daily schedules, specific places, accommodation suggestions, transportation and estimated expenses.
       </div>
 
-      <div class="notice">
-        <strong>Travel planning information</strong>
-        <p>Prices, schedules and availability are estimates unless confirmed with the provider.</p>
+      <div class="assistant-note">
+        <strong>Planning note</strong>
+        <p>Prices, fares, operating hours and availability are estimates unless confirmed with the provider.</p>
       </div>
     </aside>
 
-    <section class="panel planner">
-      <span class="section-label">TRIP DETAILS</span>
+    <section class="planner-panel">
+      <span class="eyebrow">TRIP DETAILS</span>
       <h2>Plan your journey</h2>
-      <p class="subtext">Provide your travel information below.</p>
+      <p class="muted">Enter your travel information below.</p>
 
       <form id="tripForm">
         <label>
           Place of origin
-          <input id="origin" required placeholder="e.g. Quezon City, Philippines">
+          <input id="origin" type="text" required placeholder="e.g. Quezon City, Philippines">
         </label>
 
         <label>
           Destination
-          <input id="destination" required placeholder="e.g. Puerto Princesa, Palawan">
+          <input id="destination" type="text" required placeholder="e.g. Puerto Princesa, Palawan">
         </label>
 
-        <div class="field-row">
+        <div class="form-row">
           <label>
-            Duration (days)
+            Number of days
             <input id="days" type="number" min="1" max="14" value="4" required>
           </label>
 
@@ -84,7 +75,7 @@
           </label>
         </div>
 
-        <div class="field-row">
+        <div class="form-row">
           <label>
             Total budget (PHP)
             <input id="budget" type="number" min="0" placeholder="Optional">
@@ -92,63 +83,80 @@
 
           <label>
             Travel dates
-            <input id="dates" placeholder="e.g. January 15–18">
+            <input id="travelDates" type="text" placeholder="e.g. March 10–13 or flexible">
           </label>
         </div>
 
         <label>
+          Reason for traveling
+          <select id="reason">
+            <option>Vacation / Leisure</option>
+            <option>Family vacation</option>
+            <option>Honeymoon / Romantic getaway</option>
+            <option>Adventure trip</option>
+            <option>Food and cultural trip</option>
+            <option>Business trip</option>
+            <option>Solo travel</option>
+          </select>
+        </label>
+
+        <label>
           Travel style
-          <select id="style">
+          <select id="travelStyle">
             <option>Budget-conscious and comfortable</option>
             <option>Budget-friendly</option>
-            <option>Relaxing and comfortable</option>
-            <option>Adventure and nature</option>
-            <option>Food and culture</option>
-            <option>Romantic getaway</option>
-            <option>Family-friendly</option>
+            <option>Mid-range and comfortable</option>
             <option>Luxury</option>
+            <option>Relaxed with plenty of free time</option>
+            <option>Adventure and nature</option>
+            <option>Family-friendly</option>
           </select>
         </label>
 
         <label>
           Preferences and special requests
-          <textarea id="preferences" rows="3"
-            placeholder="e.g. beaches, local restaurants, nature, shopping, private hotel, shared tours..."></textarea>
+          <textarea id="preferences" rows="3" placeholder="e.g. beaches, local restaurants, private hotel room, nature, shopping..."></textarea>
         </label>
 
-        <button class="primary-btn" id="generateBtn" type="submit">
+        <button class="generate-btn" id="generateBtn" type="submit">
           Generate complete itinerary <span>↗</span>
         </button>
       </form>
     </section>
   </section>
 
-  <section id="loading" class="panel hidden">
-    <div class="loader"></div>
-    <h3>Preparing your travel itinerary...</h3>
-    <p>Organizing your travel schedule and estimated expenses.</p>
+  <section id="loadingPanel" class="loading-panel hidden">
+    <div class="spinner"></div>
+    <h3>Preparing your complete itinerary...</h3>
+    <p>Organizing accommodations, activities, schedules and budget estimates.</p>
   </section>
 
-  <section id="resultPanel" class="panel hidden">
-    <div class="result-top">
+  <section id="resultPanel" class="result-panel hidden">
+    <div class="result-toolbar">
       <div>
         <span class="eyebrow">YOUR PERSONALIZED TRAVEL PLAN</span>
-        <h2 id="resultTitle">TripEase Complete Travel Itinerary</h2>
-        <p id="resultMeta" class="subtext"></p>
+        <h2 id="resultHeading">TripEase Complete Travel Itinerary</h2>
+        <p id="resultSubtitle" class="muted"></p>
       </div>
 
-      <div class="result-actions">
+      <div class="toolbar-actions">
         <button id="copyBtn" type="button">Copy itinerary</button>
         <button id="printBtn" type="button">Save as PDF</button>
       </div>
     </div>
 
-    <div id="itinerary"></div>
+    <div id="itineraryOutput" class="itinerary-output"></div>
+
+    <p class="disclaimer">
+      TripEase planning estimates are not confirmed bookings or live supplier quotations. Always verify prices, schedules, availability and safety information before travelling.
+    </p>
   </section>
 </main>
 
-<footer>TripEase · Your Smart Travel Planning Partner</footer>
+<footer>
+  <p>TripEase · Your Smart Travel Planning Partner</p>
+</footer>
 
-<script src="js/script.js"></script>
+<script src="script.js"></script>
 </body>
 </html>
