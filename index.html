@@ -3,152 +3,271 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#08111f">
-  <meta name="description" content="TripEase creates personalized, detailed travel itineraries and budget estimates.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#091426">
+  <meta name="description" content="TripEase creates detailed, budget-conscious travel itineraries.">
   <title>TripEase | Your Smart Travel Planning Partner</title>
+
+  <link rel="icon" href="assets/tripease-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/script.js" defer></script>
 </head>
-<body>
 
-<header class="topbar">
-  <a class="brand" href="#">
-    <img src="assets/tripease-logo.png" alt="TripEase logo">
-    <span>TripEase</span>
-  </a>
-  <button id="themeToggle" class="theme-btn" type="button">☀ Light mode</button>
-</header>
+<body data-theme="dark">
+  <div class="background-glow glow-one"></div>
+  <div class="background-glow glow-two"></div>
 
-<main>
-  <section class="hero">
-    <span class="eyebrow">YOUR PERSONAL TRAVEL COMPANION</span>
-    <h1>Every journey starts<br><span>with a better plan.</span></h1>
-    <p>Tell us where you're going. We'll organize your journey, day by day.</p>
-  </section>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="TripEase home">
+      <img src="assets/tripease-logo.png" alt="TripEase logo">
+      <span>Trip<span class="brand-accent">Ease</span></span>
+    </a>
 
-  <section class="workspace">
-    <aside class="panel assistant">
-      <div class="assistant-heading">
-        <div class="avatar">✦</div>
-        <div>
-          <strong>TripEase Assistant</strong>
-          <small>Your travel planning partner</small>
-        </div>
-      </div>
-
-      <div class="assistant-message">
-        Hello, traveler! ✨
-
-        <br><br>
-
-        Where are you coming from, and where would you like to go?
-
-        <br><br>
-
-        I'll prepare a complete travel plan with accommodation suggestions,
-        restaurants, attractions, transportation, daily schedules, free time
-        and an itemized budget.
-      </div>
-
-      <div class="notice">
-        <strong>Travel planning information</strong>
-        <p>Prices, schedules and availability are estimates unless confirmed with the provider.</p>
-      </div>
-    </aside>
-
-    <section class="panel planner">
-      <span class="section-label">TRIP DETAILS</span>
-      <h2>Plan your journey</h2>
-      <p class="subtext">Provide your travel information below.</p>
-
-      <form id="tripForm">
-        <label>
-          Place of origin
-          <input id="origin" required placeholder="e.g. Quezon City, Philippines">
-        </label>
-
-        <label>
-          Destination
-          <input id="destination" required placeholder="e.g. Puerto Princesa, Palawan">
-        </label>
-
-        <div class="field-row">
-          <label>
-            Duration (days)
-            <input id="days" type="number" min="1" max="14" value="4" required>
-          </label>
-
-          <label>
-            Number of travelers
-            <input id="travelers" type="number" min="1" max="20" value="1" required>
-          </label>
-        </div>
-
-        <div class="field-row">
-          <label>
-            Total budget (PHP)
-            <input id="budget" type="number" min="0" placeholder="Optional">
-          </label>
-
-          <label>
-            Travel dates
-            <input id="dates" placeholder="e.g. January 15–18">
-          </label>
-        </div>
-
-        <label>
-          Travel style
-          <select id="style">
-            <option>Budget-conscious and comfortable</option>
-            <option>Budget-friendly</option>
-            <option>Relaxing and comfortable</option>
-            <option>Adventure and nature</option>
-            <option>Food and culture</option>
-            <option>Romantic getaway</option>
-            <option>Family-friendly</option>
-            <option>Luxury</option>
-          </select>
-        </label>
-
-        <label>
-          Preferences and special requests
-          <textarea id="preferences" rows="3"
-            placeholder="e.g. beaches, local restaurants, nature, shopping, private hotel, shared tours..."></textarea>
-        </label>
-
-        <button class="primary-btn" id="generateBtn" type="submit">
-          Generate complete itinerary <span>↗</span>
-        </button>
-      </form>
-    </section>
-  </section>
-
-  <section id="loading" class="panel hidden">
-    <div class="loader"></div>
-    <h3>Preparing your travel itinerary...</h3>
-    <p>Organizing your travel schedule and estimated expenses.</p>
-  </section>
-
-  <section id="resultPanel" class="panel hidden">
-    <div class="result-top">
-      <div>
-        <span class="eyebrow">YOUR PERSONALIZED TRAVEL PLAN</span>
-        <h2 id="resultTitle">TripEase Complete Travel Itinerary</h2>
-        <p id="resultMeta" class="subtext"></p>
-      </div>
-
-      <div class="result-actions">
-        <button id="copyBtn" type="button">Copy itinerary</button>
-        <button id="printBtn" type="button">Save as PDF</button>
-      </div>
+    <div class="topbar-right">
+      <span class="online-dot"></span>
+      <span class="header-label">YOUR SMART TRAVEL PLANNING PARTNER</span>
+      <button id="themeToggle" class="theme-toggle" type="button">☀ Light mode</button>
     </div>
+  </header>
 
-    <div id="itinerary"></div>
-  </section>
-</main>
+  <main class="layout">
+    <section class="welcome">
+      <div class="eyebrow">✧ DISCOVER MORE. TRAVEL SMARTER.</div>
+      <h1>Your next adventure.<br><span>Planned with ease.</span></h1>
+      <p>
+        Tell TripEase where you're coming from and where you want to go.
+        Get a practical, step-by-step travel plan with named places,
+        transportation suggestions, accommodation, free time, and a budget.
+      </p>
+      <div class="trust-line">
+        <span>◎ Philippine destinations prioritized</span>
+        <span>◈ Detailed daily schedules</span>
+        <span>✧ Budget-conscious planning</span>
+      </div>
+    </section>
 
-<footer>TripEase · Your Smart Travel Planning Partner</footer>
+    <section class="workspace">
+      <aside class="chat-panel">
+        <div class="panel-heading">
+          <div class="assistant-avatar">✦</div>
+          <div class="assistant-heading-text">
+            <strong>TripEase Tour Guide</strong>
+            <small><span class="online-dot"></span> Ready to plan your journey</small>
+          </div>
+          <button class="icon-button" id="resetButton" type="button" aria-label="Start a new trip">↻</button>
+        </div>
 
-<script src="js/script.js"></script>
+        <div class="chat-messages" id="chatMessages" aria-live="polite">
+          <div class="message assistant-message">
+            <div class="message-avatar">✦</div>
+            <div class="message-content">
+              <p>Hello, traveler! Welcome to <strong>TripEase</strong>.</p>
+              <p>First, tell me your starting point and destination.</p>
+              <p><strong>Example:</strong> Barangay Holy Spirit, Quezon City to Puerto Princesa, Palawan.</p>
+              <p>I'll help organize your journey into a detailed, practical itinerary.</p>
+            </div>
+          </div>
+        </div>
+
+        <form id="destinationForm" class="chat-composer">
+          <label class="sr-only" for="destinationInput">Place of origin and destination</label>
+          <input id="destinationInput" type="text"
+            placeholder="Your origin → Your destination"
+            maxlength="180" autocomplete="off" required>
+          <button type="submit" aria-label="Continue">➜</button>
+        </form>
+
+        <p class="chat-footnote">
+          Enter your origin and destination separated by “to” or an arrow.
+        </p>
+      </aside>
+
+      <section class="planner-panel">
+        <div class="planner-top">
+          <div>
+            <div class="eyebrow">YOUR TRIP WORKSPACE</div>
+            <h2>Let's plan your journey</h2>
+          </div>
+          <span class="mode-tag">TRIP PLANNER</span>
+        </div>
+
+        <div id="tripFormSection" class="trip-form-section hidden">
+          <div class="destination-banner">
+            <span class="destination-pin">⌖</span>
+            <div>
+              <small>YOUR ROUTE</small>
+              <strong id="destinationName">—</strong>
+            </div>
+            <button id="editDestination" type="button">Change</button>
+          </div>
+
+          <form id="tripForm">
+            <div class="form-section-title"><span>01</span> Your travel details</div>
+
+            <div class="two-fields">
+              <div class="field">
+                <label for="days">Trip duration</label>
+                <div class="number-wrap">
+                  <input id="days" type="number" min="1" max="21" value="4" required>
+                  <span>days</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="travelers">Number of travelers</label>
+                <div class="number-wrap">
+                  <input id="travelers" type="number" min="1" max="20" value="1" required>
+                  <span>people</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="budget">Total budget (optional)</label>
+              <div class="input-pair">
+                <select id="currency" aria-label="Currency">
+                  <option value="PHP">PHP ₱</option>
+                  <option value="USD">USD $</option>
+                  <option value="EUR">EUR €</option>
+                  <option value="GBP">GBP £</option>
+                  <option value="JPY">JPY ¥</option>
+                  <option value="SGD">SGD S$</option>
+                </select>
+                <input id="budget" type="number" min="1" step="any" placeholder="Let TripEase estimate">
+              </div>
+              <small>Leave blank if you want TripEase to suggest a budget.</small>
+            </div>
+
+            <fieldset class="field interests-field">
+              <legend>What experiences do you enjoy?</legend>
+              <small>Select all that apply.</small>
+              <div class="interest-grid">
+                <label><input type="checkbox" name="interest" value="relaxation"><span>☀ Relaxation</span></label>
+                <label><input type="checkbox" name="interest" value="adventure"><span>⛰ Adventure</span></label>
+                <label><input type="checkbox" name="interest" value="food"><span>🍜 Food and dining</span></label>
+                <label><input type="checkbox" name="interest" value="nature"><span>🌿 Nature and scenery</span></label>
+                <label><input type="checkbox" name="interest" value="culture"><span>✧ Culture and heritage</span></label>
+                <label><input type="checkbox" name="interest" value="shopping"><span>◇ Shopping</span></label>
+                <label><input type="checkbox" name="interest" value="romantic"><span>♡ Romantic getaway</span></label>
+                <label><input type="checkbox" name="interest" value="family"><span>♧ Family vacation</span></label>
+              </div>
+            </fieldset>
+
+            <div class="field">
+              <label for="pace">Preferred travel pace</label>
+              <select id="pace">
+                <option value="balanced">Balanced – sightseeing and rest</option>
+                <option value="relaxed">Relaxed – fewer stops and more free time</option>
+                <option value="active">Active – make the most of each day</option>
+              </select>
+            </div>
+
+            <button class="primary-button" type="submit">
+              Create my detailed itinerary <span>✦</span>
+            </button>
+          </form>
+        </div>
+
+        <div id="emptyWorkspace" class="empty-workspace">
+          <div class="orbit-icon">✦</div>
+          <h3>Your next journey starts here</h3>
+          <p>Enter your origin and destination in the TripEase chat to begin.</p>
+          <div class="mini-steps">
+            <span>01 Route</span><i></i><span>02 Preferences</span><i></i><span>03 Itinerary</span>
+          </div>
+        </div>
+
+        <div id="loadingPanel" class="loading-panel hidden" aria-live="polite">
+          <div class="loader"></div>
+          <h3>Preparing your travel plan</h3>
+          <p id="loadingText">Locating your destination...</p>
+          <div class="loading-steps">
+            <span>Finding your destination</span>
+            <span>Discovering local places</span>
+            <span>Organizing your itinerary</span>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section id="results" class="results hidden">
+      <div class="results-title">
+        <div>
+          <div class="eyebrow">✧ YOUR PERSONALIZED TRAVEL PLAN</div>
+          <h2 id="resultTitle">Your itinerary</h2>
+          <p id="resultSubtitle"></p>
+        </div>
+        <button class="download-button" id="downloadButton" type="button">↓ Print / Save as PDF</button>
+      </div>
+
+      <div id="tripOverview" class="trip-overview"></div>
+
+      <section class="result-block">
+        <div class="block-heading">
+          <span class="block-number">01</span>
+          <div>
+            <h3>Your journey, step by step</h3>
+            <p class="block-description">Follow the schedule like a personal tour guide. Times are suggested planning times.</p>
+          </div>
+        </div>
+        <div id="dayResults"></div>
+      </section>
+
+      <section class="result-block">
+        <div class="block-heading">
+          <span class="block-number">02</span>
+          <div>
+            <h3>Your accommodation recommendations</h3>
+            <p class="block-description">Named places found in public map listings. Confirm rates and availability directly.</p>
+          </div>
+        </div>
+        <div id="stayResults" class="tips-grid"></div>
+      </section>
+
+      <section class="result-block">
+        <div class="block-heading">
+          <span class="block-number">03</span>
+          <div>
+            <h3>Complete estimated cost breakdown</h3>
+            <p class="block-description">Estimated group expenses with a grand total.</p>
+          </div>
+        </div>
+        <div id="budgetResults" class="budget-grid"></div>
+        <p id="budgetNote" class="estimate-note"></p>
+      </section>
+
+      <section class="result-block">
+        <div class="block-heading">
+          <span class="block-number">04</span>
+          <div>
+            <h3>Your tour guide's reminders</h3>
+            <p class="block-description">Important details to check before and during your trip.</p>
+          </div>
+        </div>
+        <div id="travelTips" class="tips-grid"></div>
+      </section>
+
+      <div class="results-actions">
+        <button id="newPlanButton" class="primary-button" type="button">Plan another trip ↗</button>
+      </div>
+
+      <p class="source-note">
+        TripEase uses public geographic listings to discover named places. It does not confirm
+        opening hours, transport schedules, admission fees, flight fares, or hotel availability.
+        Always confirm these details with the provider before travelling.
+      </p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a class="brand" href="#">
+      <img src="assets/tripease-logo.png" alt="">
+      <span>Trip<span class="brand-accent">Ease</span></span>
+    </a>
+    <p>Your Smart Travel Planning Partner</p>
+    <small>Discover more. Travel smarter. Support local tourism.</small>
+  </footer>
 </body>
 </html>
