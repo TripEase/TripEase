@@ -2,233 +2,158 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="TripEase - Your personalized AI travel planning partner">
-  <title>TripEase | Smart Travel Planner</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TripEase | Door-to-Door Travel Planner</title>
+  <meta name="description" content="Plan complete trips with TripEase.">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/style.css">
 </head>
 
 <body>
-  <div class="app">
+<div class="app">
 
-    <aside class="sidebar">
-      <a href="#" class="brand">
-        <img src="assets/tripease-logo.png" alt="TripEase logo">
-        <span>TripEase</span>
-      </a>
+  <aside class="sidebar">
+    <a class="brand" href="#">
+      <img src="assets/tripease-logo.png" alt="TripEase">
+      <span>TripEase</span>
+    </a>
 
-      <button class="new-trip" id="newTripBtn">
-        <span>＋</span> New trip
-      </button>
+    <button id="newTrip" class="new-trip">＋ New itinerary</button>
 
-      <div class="sidebar-label">YOUR TRAVEL PLANNER</div>
+    <p class="side-label">YOUR TRAVEL ASSISTANT</p>
 
-      <div class="sidebar-info">
-        <div class="sidebar-icon">✦</div>
+    <div class="side-info">
+      <div class="side-icon">✦</div>
+      <div>
+        <strong>TripEase AI</strong>
+        <small>Door-to-door trip planner</small>
+      </div>
+    </div>
+
+    <div class="side-bottom">
+      <button id="themeToggle">☾ <span>Switch appearance</span></button>
+      <p>Travel planning made easier.</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="mobile-brand">
+        <img src="assets/tripease-logo.png" alt="">
+        <strong>TripEase</strong>
+      </div>
+      <span class="online-dot"></span>
+      <span class="top-status">Travel planning assistant</span>
+      <button id="mobileTheme" class="mobile-theme">☾</button>
+    </header>
+
+    <section class="workspace">
+
+      <div id="welcome" class="welcome">
+        <div class="welcome-symbol">✧</div>
+        <p class="eyebrow">YOUR JOURNEY, PLANNED FROM START TO FINISH</p>
+        <h1>Let's plan your<br><span>next adventure.</span></h1>
+        <p>
+          Tell me where you're starting and where you're going.
+          I'll organize your travel journey and itinerary.
+        </p>
+      </div>
+
+      <div id="loading" class="loading hidden">
+        <div class="spinner">✦</div>
         <div>
-          <strong>TripEase AI</strong>
-          <p>Your personal travel companion</p>
+          <strong>Preparing your travel plan</strong>
+          <p>Organizing your journey, activities, and budget...</p>
         </div>
       </div>
 
-      <div class="sidebar-bottom">
-        <button id="themeToggle" class="theme-toggle">
-          <span id="themeIcon">☾</span>
-          <span id="themeText">Dark appearance</span>
-        </button>
+      <div id="results" class="results hidden"></div>
 
-        <div class="sidebar-footer">
-          Personalized travel, made easier.
-        </div>
+      <div class="form-area">
+        <form id="tripForm" class="trip-form">
+
+          <div class="field">
+            <label for="origin">YOUR EXACT PLACE OF ORIGIN</label>
+            <input id="origin" required
+              placeholder="Street, barangay, city, province">
+          </div>
+
+          <div class="field">
+            <label for="destination">DESTINATION</label>
+            <input id="destination" required
+              placeholder="City, province, or country">
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="days">TRIP DURATION</label>
+              <select id="days">
+                <option value="2">2 days / 1 night</option>
+                <option value="3">3 days / 2 nights</option>
+                <option value="4" selected>4 days / 3 nights</option>
+                <option value="5">5 days / 4 nights</option>
+                <option value="6">6 days / 5 nights</option>
+                <option value="7">7 days / 6 nights</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="pax">TRAVELERS</label>
+              <select id="pax">
+                <option>1</option><option selected>2</option>
+                <option>3</option><option>4</option><option>5</option>
+                <option>6</option><option>7</option><option>8</option>
+                <option>9</option><option>10</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="budget">TOTAL BUDGET (PHP)</label>
+              <input id="budget" type="number" min="0"
+                placeholder="Optional budget">
+            </div>
+
+            <div class="field">
+              <label for="style">TRAVEL STYLE</label>
+              <select id="style">
+                <option value="balanced">Balanced</option>
+                <option value="budget">Budget-friendly</option>
+                <option value="relaxed">Relaxing</option>
+                <option value="adventure">Adventure</option>
+                <option value="family">Family-friendly</option>
+                <option value="romantic">Romantic</option>
+                <option value="culture">Food and culture</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="preferences">INTERESTS AND SPECIAL REQUESTS</label>
+            <textarea id="preferences" rows="3"
+              placeholder="Beach, restaurants, specific places, accessibility needs, preferred transport..."></textarea>
+          </div>
+
+          <div class="form-footer">
+            <small>✦ Detailed schedule · Routes · Budget estimates</small>
+            <button type="submit" id="submitBtn">Create my itinerary ↗</button>
+          </div>
+        </form>
+
+        <p class="disclaimer">
+          Estimates are not live bookings. Verify transport, operating hours,
+          prices, permits, and availability before departure.
+        </p>
       </div>
-    </aside>
 
-    <main class="main">
+    </section>
+  </main>
+</div>
 
-      <header class="topbar">
-        <div class="mobile-brand">
-          <img src="assets/tripease-logo.png" alt="">
-          <strong>TripEase</strong>
-        </div>
-
-        <div class="topbar-status">
-          <span class="status-dot"></span>
-          Travel planning assistant
-        </div>
-
-        <button class="mobile-theme" id="mobileThemeToggle" aria-label="Toggle theme">
-          ☾
-        </button>
-      </header>
-
-      <section class="workspace">
-
-        <div class="welcome" id="welcome">
-          <div class="welcome-symbol">✧</div>
-
-          <p class="eyebrow">YOUR NEXT ADVENTURE STARTS HERE</p>
-
-          <h1>Where would you<br><span>love to go?</span></h1>
-
-          <p class="welcome-description">
-            Tell me where you're coming from and where you want to go.
-            I'll help you plan your trip, step by step.
-          </p>
-
-          <div class="suggestions">
-            <button class="suggestion" data-destination="Puerto Princesa, Palawan">
-              <span>🏝️</span>
-              <div>
-                <strong>Puerto Princesa</strong>
-                <small>Island adventures</small>
-              </div>
-            </button>
-
-            <button class="suggestion" data-destination="Cebu, Philippines">
-              <span>🌊</span>
-              <div>
-                <strong>Cebu</strong>
-                <small>Culture and nature</small>
-              </div>
-            </button>
-
-            <button class="suggestion" data-destination="Bohol, Philippines">
-              <span>🌿</span>
-              <div>
-                <strong>Bohol</strong>
-                <small>Scenic escapes</small>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        <div id="conversation" class="conversation hidden"></div>
-
-        <div id="loading" class="loading hidden">
-          <div class="loading-orb">✦</div>
-          <div>
-            <strong id="loadingTitle">Creating your travel plan</strong>
-            <p id="loadingText">Organizing your destinations and activities...</p>
-          </div>
-        </div>
-
-        <div class="composer-area">
-          <form id="tripForm" class="composer">
-
-            <div class="form-fields">
-
-              <div class="field">
-                <label for="origin">FROM</label>
-                <input
-                  id="origin"
-                  type="text"
-                  placeholder="Your starting location"
-                  required
-                >
-              </div>
-
-              <div class="field">
-                <label for="destination">TO</label>
-                <input
-                  id="destination"
-                  type="text"
-                  placeholder="Where do you want to go?"
-                  required
-                >
-              </div>
-
-              <div class="field-row">
-                <div class="field">
-                  <label for="days">DURATION</label>
-                  <select id="days">
-                    <option value="2">2 days / 1 night</option>
-                    <option value="3">3 days / 2 nights</option>
-                    <option value="4" selected>4 days / 3 nights</option>
-                    <option value="5">5 days / 4 nights</option>
-                    <option value="6">6 days / 5 nights</option>
-                    <option value="7">7 days / 6 nights</option>
-                  </select>
-                </div>
-
-                <div class="field">
-                  <label for="travelers">TRAVELERS</label>
-                  <select id="travelers">
-                    <option value="1">1 traveler</option>
-                    <option value="2" selected>2 travelers</option>
-                    <option value="3">3 travelers</option>
-                    <option value="4">4 travelers</option>
-                    <option value="5">5 travelers</option>
-                    <option value="6">6 travelers</option>
-                    <option value="7">7 travelers</option>
-                    <option value="8">8 travelers</option>
-                    <option value="9">9 travelers</option>
-                    <option value="10">10 travelers</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="field-row">
-                <div class="field">
-                  <label for="budget">TOTAL BUDGET (₱)</label>
-                  <input
-                    id="budget"
-                    type="number"
-                    min="0"
-                    placeholder="e.g. 25000"
-                  >
-                </div>
-
-                <div class="field">
-                  <label for="style">TRAVEL STYLE</label>
-                  <select id="style">
-                    <option value="balanced">Balanced</option>
-                    <option value="budget">Budget-friendly</option>
-                    <option value="relaxed">Relaxing</option>
-                    <option value="adventure">Adventure</option>
-                    <option value="food">Food and culture</option>
-                    <option value="family">Family-friendly</option>
-                    <option value="romantic">Romantic</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="field">
-                <label for="preferences">ADDITIONAL PREFERENCES</label>
-                <textarea
-                  id="preferences"
-                  rows="2"
-                  placeholder="Beach, local restaurants, hidden gems, shopping..."
-                ></textarea>
-              </div>
-
-            </div>
-
-            <div class="composer-bottom">
-              <span class="composer-note">
-                ✦ Personalized itinerary with estimated expenses
-              </span>
-
-              <button type="submit" id="generateBtn" class="generate-btn">
-                Plan my trip <span>↗</span>
-              </button>
-            </div>
-
-          </form>
-
-          <p class="disclaimer">
-            Travel costs and schedules are estimates. Confirm availability,
-            operating hours, transportation, and tour arrangements before booking.
-          </p>
-        </div>
-
-      </section>
-    </main>
-  </div>
-
-  <script src="js/script.js"></script>
+<script src="js/script.js"></script>
 </body>
 </html>
