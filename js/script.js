@@ -1,3 +1,4 @@
+
 "use strict";
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -10,12 +11,34 @@ document.addEventListener("DOMContentLoaded", () => {
   const emptyWorkspace = $("emptyWorkspace");
   const loadingPanel = $("loadingPanel");
   const results = $("results");
+  const chatMessages = $("chatMessages");
 
-  let destination = "";
+  const destinationName = $("destinationName");
+  const editDestination = $("editDestination");
+
+  const budgetInput = $("budget");
+  const currencyInput = $("currency");
+  const daysInput = $("days");
+  const travelersInput = $("travelers");
+
+  const resultTitle = $("resultTitle");
+  const resultSubtitle = $("resultSubtitle");
+  const tripOverview = $("tripOverview");
+  const dayResults = $("dayResults");
+  const budgetResults = $("budgetResults");
+  const budgetNote = $("budgetNote");
+  const stayResults = $("stayResults");
+  const travelTips = $("travelTips");
+
+  const downloadButton = $("downloadButton");
+  const newPlanButton = $("newPlanButton");
+  const resetButton = $("resetButton");
+  const loadingText = $("loadingText");
+
+  let currentDestination = "";
   let destinationLocation = null;
-  let discoveredPlaces = [];
-  let lastTrip = null;
-  let requestNumber = 0;
+  let currentPlan = null;
+  let requestController = null;
 
   const cache = new Map();
 
@@ -32,9 +55,7 @@ document.addEventListener("DOMContentLoaded", () => {
     THB: "฿"
   };
 
-  // Approximate planning allowances per traveler per day.
-  // These are not live prices or quotations.
-  const dailyPlanningRates = {
+  const dailyBudgetDefaults = {
     PHP: 2500,
     USD: 50,
     EUR: 46,
@@ -47,1418 +68,862 @@ document.addEventListener("DOMContentLoaded", () => {
     THB: 1750
   };
 
-  const categoryLabels = {
-    attraction: "Attraction",
-    museum: "Museum",
-    heritage: "Heritage",
-    nature: "Nature",
-    restaurant: "Restaurant",
-    cafe: "Cafe",
-    accommodation: "Accommodation",
-    shopping: "Shopping",
-    other: "Local place"
-  };
-
-  function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, character => ({
+  const escapeHTML = value =>
+    String(value ?? "").replace(/[&<>"']/g, char => ({
       "&": "&amp;",
       "<": "&lt;",
       ">": "&gt;",
       '"': "&quot;",
       "'": "&#039;"
-    })[character]);
+    })[char]);
+
+  function getCurrency() {
+    return currencyInput?.value || "PHP";
   }
 
-  function safeURL(value) {
-    try {
-      const url = new URL(value);
-
-      return ["https:", "http:"].includes(url.protocol)
-        ? url.href
-        : "";
-    } catch {
-      return "";
-    }
+  function money(amount, currency = getCurrency()) {
+    const symbol = currencySymbols[currency] || currency + " ";
+    return symbol + Math.round(Number(amount) || 0).toLocaleString();
   }
 
-  function money(value, currency) {
-    const symbol = currencySymbols[currency] || "";
-
-    return `${symbol}${Math.round(value).toLocaleString("en-US")} ${currency}`;
+  function show(element) {
+    if (element) element.hidden = false;
   }
 
-  function addMessage(text, sender = "assistant") {
-    const wrapper = document.createElement("div");
-
-    wrapper.className = sender === "user"
-      ? "message user-message"
-      : "message assistant-message";
-
-    const avatar = document.createElement("div");
-    avatar.className = "message-avatar";
-    avatar.textContent = sender === "user" ? "●" : "✦";
-
-    const content = document.createElement("div");
-    content.className = "message-content";
-
-    const paragraph = document.createElement("p");
-    paragraph.textContent = text;
-
-    content.appendChild(paragraph);
-    wrapper.append(avatar, content);
-    $("chatMessages").appendChild(wrapper);
-
-    $("chatMessages").scrollTop =
-      $("chatMessages").scrollHeight;
+  function hide(element) {
+    if (element) element.hidden = true;
   }
 
-  function setLoading(message) {
-    $("loadingText").textContent = message;
+  function setLoading(message = "Creating your personalized itinerary...") {
+    if (loadingText) loadingText.textContent = message;
+    show(loadingPanel);
+    hide(emptyWorkspace);
+    hide(results);
   }
 
-  function showLoading() {
-    tripFormSection.classList.add("hidden");
-    emptyWorkspace.classList.add("hidden");
-    loadingPanel.classList.remove("hidden");
-    results.classList.add("hidden");
+  function stopLoading() {
+    hide(loadingPanel);
   }
 
-  function showTripForm() {
-    emptyWorkspace.classList.add("hidden");
-    loadingPanel.classList.add("hidden");
-    tripFormSection.classList.remove("hidden");
+  function addChatMessage(message, type = "user") {
+    if (!chatMessages) return;
+
+    const bubble = document.createElement("div");
+    bubble.className = `message ${type}`;
+    bubble.textContent = message;
+    chatMessages.appendChild(bubble);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
   }
 
-  function showEmptyWorkspace() {
-    tripFormSection.classList.add("hidden");
-    loadingPanel.classList.add("hidden");
-    emptyWorkspace.classList.remove("hidden");
-    results.classList.add("hidden");
-  }
+  async function fetchJSON(url, timeout = 12000) {
+    if (cache.has(url)) return cache.get(url);
 
-  async function fetchJSON(url, options = {}, timeout = 12000) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeout);
+    const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     try {
       const response = await fetch(url, {
-        ...options,
-        signal: controller.signal
+        signal: controller.signal,
+        headers: { Accept: "application/json" }
       });
 
-      if (!response.ok) {
-        throw new Error(`Online service returned ${response.status}.`);
-      }
+      if (!response.ok) throw new Error(`Request failed: ${response.status}`);
 
-      return await response.json();
+      const data = await response.json();
+      cache.set(url, data);
+      return data;
     } finally {
-      clearTimeout(timer);
+      clearTimeout(timeoutId);
     }
   }
 
-  function distanceKm(a, b) {
-    const radians = degree => degree * Math.PI / 180;
-
-    const dLat = radians(b.lat - a.lat);
-    const dLon = radians(b.lon - a.lon);
-    const lat1 = radians(a.lat);
-    const lat2 = radians(b.lat);
-
-    const value =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos(lat1) * Math.cos(lat2) *
-      Math.sin(dLon / 2) ** 2;
-
-    return 6371 * 2 *
-      Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
-  }
-
-  // Search the Philippines first, then try a global destination search.
-  async function geocodeDestination(place) {
-    const cacheKey = `geo:${place.toLowerCase()}`;
-
-    if (cache.has(cacheKey)) {
-      return cache.get(cacheKey);
-    }
-
-    const searches = [
-      `${place}, Philippines`,
-      place
+  async function geocodeDestination(query) {
+    const attempts = [
+      `${query}, Philippines`,
+      query
     ];
 
-    let result = null;
-
-    for (const query of searches) {
+    for (const attempt of attempts) {
       try {
-        const url = new URL(
-          "https://nominatim.openstreetmap.org/search"
-        );
+        const url =
+          "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=" +
+          encodeURIComponent(attempt);
 
-        url.searchParams.set("q", query);
-        url.searchParams.set("format", "jsonv2");
-        url.searchParams.set("limit", "1");
-        url.searchParams.set("addressdetails", "1");
+        const data = await fetchJSON(url);
 
-        const data = await fetchJSON(url.toString());
+        if (Array.isArray(data) && data.length) {
+          const exact = data.find(item =>
+            String(item.display_name).toLowerCase().includes(query.toLowerCase())
+          );
 
-        if (!data.length) continue;
+          const chosen = exact || data[0];
 
-        const candidate = {
-          lat: Number(data[0].lat),
-          lon: Number(data[0].lon),
-          displayName: data[0].display_name,
-          address: data[0].address || {}
-        };
-
-        if (
-          !Number.isFinite(candidate.lat) ||
-          !Number.isFinite(candidate.lon)
-        ) {
-          continue;
-        }
-
-        result = candidate;
-
-        if (
-          candidate.address.country_code === "ph" ||
-          query === place
-        ) {
-          break;
+          return {
+            lat: Number(chosen.lat),
+            lon: Number(chosen.lon),
+            name: chosen.display_name,
+            boundingbox: chosen.boundingbox || null
+          };
         }
       } catch (error) {
-        // Try the next destination search.
+        console.warn("Geocoding attempt failed:", error.message);
       }
     }
 
-    if (!result) {
-      throw new Error(
-        "I couldn't locate that destination. Try adding its province, region, or country."
-      );
-    }
-
-    cache.set(cacheKey, result);
-    return result;
+    return null;
   }
 
-  function getPlaceName(tags) {
-    return (
-      tags.name ||
-      tags["name:en"] ||
-      tags["name:tl"] ||
-      tags.official_name ||
-      tags.short_name ||
-      ""
-    );
-  }
-
-  function classifyPlace(tags) {
-    if (
-      ["hotel", "hostel", "guest_house", "motel", "apartment"]
-        .includes(tags.tourism)
-    ) {
-      return "accommodation";
-    }
-
-    if (
-      ["restaurant", "fast_food", "food_court", "pub"]
-        .includes(tags.amenity)
-    ) {
-      return "restaurant";
-    }
-
-    if (
-      ["cafe", "ice_cream", "tea"]
-        .includes(tags.amenity)
-    ) {
-      return "cafe";
-    }
-
-    if (tags.shop) return "shopping";
-
-    if (tags.historic || tags.heritage) return "heritage";
-
-    if (
-      tags.leisure === "park" ||
-      tags.leisure === "nature_reserve" ||
-      tags.leisure === "garden" ||
-      tags.natural ||
-      tags.waterway === "waterfall"
-    ) {
-      return "nature";
-    }
-
-    if (tags.tourism === "museum") return "museum";
-
-    if (
-      [
-        "attraction",
-        "viewpoint",
-        "artwork",
-        "zoo",
-        "theme_park",
-        "gallery"
-      ].includes(tags.tourism)
-    ) {
-      return "attraction";
-    }
-
-    return "other";
-  }
-
-  function convertMapElements(elements) {
-    return (elements || []).map(element => {
-      const tags = element.tags || {};
-
-      const lat = element.lat ?? element.center?.lat;
-      const lon = element.lon ?? element.center?.lon;
-      const name = getPlaceName(tags);
-
-      if (
-        !name ||
-        !Number.isFinite(Number(lat)) ||
-        !Number.isFinite(Number(lon))
-      ) {
-        return null;
-      }
-
-      return {
-        id: `${element.type}-${element.id}`,
-        name,
-        lat: Number(lat),
-        lon: Number(lon),
-        type: classifyPlace(tags),
-        tags,
-        address: [
-          tags["addr:street"],
-          tags["addr:city"] ||
-          tags["addr:town"] ||
-          tags["addr:village"] ||
-          tags["addr:province"]
-        ].filter(Boolean).join(", "),
-        website: safeURL(
-          tags.website || tags["contact:website"] || ""
-        ),
-        openingHours: tags.opening_hours || "",
-        wheelchair: tags.wheelchair || "",
-        fee: tags.fee || ""
-      };
-    }).filter(Boolean);
-  }
-
-  // Search for attractions, food establishments, accommodation,
-  // heritage sites, nature areas, and other useful local places.
-  async function searchOverpass(endpoint, location, radius) {
-    const query = `
-      [out:json][timeout:18];
+  function buildOverpassQuery(location, radius) {
+    return `
+      [out:json][timeout:20];
       (
-        nwr(around:${radius},${location.lat},${location.lon})
-          ["tourism"~"attraction|museum|viewpoint|artwork|zoo|theme_park|gallery|hotel|hostel|guest_house"];
+        node(around:${radius},${location.lat},${location.lon})["tourism"~"attraction|museum|viewpoint|hotel|hostel|guest_house"];
+        way(around:${radius},${location.lat},${location.lon})["tourism"~"attraction|museum|viewpoint|hotel|hostel|guest_house"];
+        relation(around:${radius},${location.lat},${location.lon})["tourism"~"attraction|museum|viewpoint|hotel|hostel|guest_house"];
 
-        nwr(around:${radius},${location.lat},${location.lon})
-          ["historic"];
+        node(around:${radius},${location.lat},${location.lon})["amenity"~"restaurant|cafe|fast_food"];
+        way(around:${radius},${location.lat},${location.lon})["amenity"~"restaurant|cafe|fast_food"];
 
-        nwr(around:${radius},${location.lat},${location.lon})
-          ["heritage"];
+        node(around:${radius},${location.lat},${location.lon})["historic"];
+        way(around:${radius},${location.lat},${location.lon})["historic"];
 
-        nwr(around:${radius},${location.lat},${location.lon})
-          ["leisure"~"park|nature_reserve|garden|beach_resort"];
+        node(around:${radius},${location.lat},${location.lon})["leisure"~"park|beach_resort"];
+        way(around:${radius},${location.lat},${location.lon})["leisure"~"park|beach_resort"];
 
-        nwr(around:${radius},${location.lat},${location.lon})
-          ["natural"~"beach|waterfall|cave_entrance|hot_spring|peak|wood"];
+        node(around:${radius},${location.lat},${location.lon})["natural"~"beach|waterfall|cave|peak"];
+        way(around:${radius},${location.lat},${location.lon})["natural"~"beach|waterfall|cave|peak"];
 
-        nwr(around:${radius},${location.lat},${location.lon})
-          ["amenity"~"restaurant|cafe|fast_food|food_court|pub"];
-
-        nwr(around:${radius},${location.lat},${location.lon})
-          ["shop"];
+        node(around:${radius},${location.lat},${location.lon})["shop"~"mall|market"];
+        way(around:${radius},${location.lat},${location.lon})["shop"~"mall|market"];
       );
       out center tags;
     `;
-
-    const data = await fetchJSON(
-      endpoint,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type":
-            "application/x-www-form-urlencoded;charset=UTF-8"
-        },
-        body: "data=" + encodeURIComponent(query)
-      },
-      20000
-    );
-
-    const places = convertMapElements(data.elements);
-
-    if (!places.length) {
-      throw new Error("No named places returned.");
-    }
-
-    return places;
   }
 
-  function uniquePlaces(places) {
-    const seen = new Set();
-
-    return places.filter(place => {
-      const key = place.name.toLowerCase().trim();
-
-      if (seen.has(key)) return false;
-
-      seen.add(key);
-      return true;
-    });
-  }
-
-  async function discoverPlaces(location) {
-    const cacheKey =
-      `places:${location.lat.toFixed(3)}:${location.lon.toFixed(3)}`;
-
-    if (cache.has(cacheKey)) {
-      return cache.get(cacheKey);
-    }
-
+  async function fetchPlaces(location) {
     const endpoints = [
       "https://overpass-api.de/api/interpreter",
       "https://overpass.kumi.systems/api/interpreter"
     ];
 
     const radii = [18000, 35000];
+    let collected = [];
 
     for (const radius of radii) {
-      const attempts = endpoints.map(endpoint =>
-        searchOverpass(endpoint, location, radius)
-      );
+      const query = buildOverpassQuery(location, radius);
 
-      try {
-        const places = await Promise.any(attempts);
-        const unique = uniquePlaces(places);
+      for (const endpoint of endpoints) {
+        try {
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+            },
+            body: "data=" + encodeURIComponent(query)
+          });
 
-        if (unique.length) {
-          cache.set(cacheKey, unique);
-          return unique;
+          if (!response.ok) continue;
+
+          const data = await response.json();
+          if (Array.isArray(data.elements)) {
+            collected = collected.concat(data.elements);
+          }
+
+          if (collected.length >= 35) break;
+        } catch (error) {
+          console.warn("Map data provider unavailable:", error.message);
         }
-      } catch (error) {
-        // Try a wider search radius.
       }
+
+      if (collected.length >= 20) break;
     }
 
-    cache.set(cacheKey, []);
-    return [];
+    const unique = new Map();
+
+    collected.forEach(element => {
+      const tags = element.tags || {};
+      const name = tags.name || tags["name:en"];
+
+      if (!name) return;
+
+      const key = name.toLowerCase();
+      if (!unique.has(key)) {
+        unique.set(key, normalizePlace(element));
+      }
+    });
+
+    return [...unique.values()];
+  }
+
+  function normalizePlace(element) {
+    const tags = element.tags || {};
+    const lat = element.lat ?? element.center?.lat;
+    const lon = element.lon ?? element.center?.lon;
+
+    return {
+      name: tags.name || tags["name:en"] || "Unnamed place",
+      lat: Number(lat),
+      lon: Number(lon),
+      tags,
+      type: classifyPlace(tags),
+      address: [
+        tags["addr:street"],
+        tags["addr:city"],
+        tags["addr:province"]
+      ].filter(Boolean).join(", "),
+      website: tags.website || tags["contact:website"] || "",
+      openingHours: tags.opening_hours || "",
+      phone: tags.phone || tags["contact:phone"] || ""
+    };
+  }
+
+  function classifyPlace(tags) {
+    if (tags.amenity === "restaurant" || tags.amenity === "fast_food") {
+      return "restaurant";
+    }
+
+    if (tags.amenity === "cafe") return "cafe";
+
+    if (tags.tourism === "hotel" || tags.tourism === "hostel" ||
+        tags.tourism === "guest_house") {
+      return "accommodation";
+    }
+
+    if (tags.tourism === "museum") return "museum";
+    if (tags.historic) return "heritage";
+    if (tags.natural) return "nature";
+    if (tags.leisure) return "nature";
+    if (tags.shop) return "shopping";
+
+    return "attraction";
+  }
+
+  function distanceKm(a, b) {
+    if (!a || !b) return 0;
+
+    const rad = value => value * Math.PI / 180;
+    const dLat = rad(b.lat - a.lat);
+    const dLon = rad(b.lon - a.lon);
+
+    const lat1 = rad(a.lat);
+    const lat2 = rad(b.lat);
+
+    const h =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(lat1) * Math.cos(lat2) *
+      Math.sin(dLon / 2) ** 2;
+
+    return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  }
+
+  function sortByDistance(places, location) {
+    return [...places].sort((a, b) =>
+      distanceKm(a, location) - distanceKm(b, location)
+    );
+  }
+
+  function estimateActivityCost(place, currency, travelers) {
+    const tags = place.tags || {};
+    const fee = tags.fee;
+
+    if (fee === "no") return 0;
+
+    const baseline = {
+      PHP: 250,
+      USD: 5,
+      EUR: 5,
+      GBP: 4,
+      JPY: 700,
+      SGD: 7,
+      AUD: 8,
+      CAD: 7,
+      INR: 350,
+      THB: 150
+    };
+
+    return (baseline[currency] || 5) * travelers;
+  }
+
+  function estimateMealCost(currency, travelers) {
+    const baseline = {
+      PHP: 250,
+      USD: 10,
+      EUR: 12,
+      GBP: 10,
+      JPY: 1200,
+      SGD: 12,
+      AUD: 15,
+      CAD: 14,
+      INR: 500,
+      THB: 220
+    };
+
+    return (baseline[currency] || 10) * travelers;
+  }
+
+  function estimateTransportCost(currency, travelers, distance = 8) {
+    const perKm = {
+      PHP: 18,
+      USD: 1.2,
+      EUR: 1.1,
+      GBP: 1,
+      JPY: 120,
+      SGD: 1.5,
+      AUD: 1.8,
+      CAD: 1.6,
+      INR: 18,
+      THB: 8
+    };
+
+    return Math.max(
+      (perKm[currency] || 1) * distance * travelers,
+      (currency === "PHP" ? 120 : 5) * travelers
+    );
+  }
+
+  function estimateAccommodationNight(currency, destination) {
+    const baseline = {
+      PHP: 1800,
+      USD: 45,
+      EUR: 55,
+      GBP: 45,
+      JPY: 6500,
+      SGD: 75,
+      AUD: 90,
+      CAD: 85,
+      INR: 2500,
+      THB: 1600
+    };
+
+    return baseline[currency] || 50;
   }
 
   function getInterests() {
-    return Array.from(
-      document.querySelectorAll(
-        'input[name="interest"]:checked'
-      )
-    ).map(input => input.value);
+    return [...document.querySelectorAll('input[name="interest"]:checked')]
+      .map(input => input.value);
   }
 
-  function sortPlacesForInterests(places, interests) {
-    const attractionTypes = [
-      "attraction",
-      "museum",
-      "heritage",
-      "nature",
-      "shopping"
-    ];
-
-    const activities = places.filter(place =>
-      attractionTypes.includes(place.type)
+  function pickPlaces(places, allowedTypes, count, used = new Set()) {
+    const matching = places.filter(place =>
+      allowedTypes.includes(place.type) &&
+      !used.has(place.name)
     );
 
-    function score(place) {
-      let value = 0;
+    const selected = matching.slice(0, count);
+    selected.forEach(place => used.add(place.name));
 
-      if (
-        interests.includes("nature") &&
-        place.type === "nature"
-      ) value += 5;
-
-      if (
-        interests.includes("culture") &&
-        ["heritage", "museum"].includes(place.type)
-      ) value += 5;
-
-      if (
-        interests.includes("adventure") &&
-        ["nature", "attraction"].includes(place.type)
-      ) value += 4;
-
-      if (
-        interests.includes("family") &&
-        ["attraction", "nature", "museum"].includes(place.type)
-      ) value += 3;
-
-      if (
-        interests.includes("relaxation") &&
-        place.type === "nature"
-      ) value += 3;
-
-      if (
-        interests.includes("shopping") &&
-        place.type === "shopping"
-      ) value += 5;
-
-      if (
-        interests.includes("romantic") &&
-        ["nature", "attraction"].includes(place.type)
-      ) value += 3;
-
-      return value;
-    }
-
-    return activities.sort((a, b) => score(b) - score(a));
+    return selected;
   }
 
-  function mapLink(place) {
-    return (
-      "https://www.openstreetmap.org/?mlat=" +
-      encodeURIComponent(place.lat) +
-      "&mlon=" +
-      encodeURIComponent(place.lon) +
-      "#map=17/" +
-      encodeURIComponent(place.lat) +
-      "/" +
-      encodeURIComponent(place.lon)
-    );
-  }
-
-  function getDestinationArea(location) {
-    const address = location.address || {};
-
-    return (
-      address.city ||
-      address.town ||
-      address.municipality ||
-      address.county ||
-      address.state ||
-      address.province ||
-      address.region ||
-      destination
-    );
-  }
-
-  function pickNearest(available, origin) {
-    if (!available.length) return null;
-
-    let bestIndex = 0;
-    let bestDistance = Infinity;
-
-    available.forEach((place, index) => {
-      const distance = distanceKm(origin, place);
-
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        bestIndex = index;
-      }
-    });
-
-    return available.splice(bestIndex, 1)[0];
-  }
-
-  function makeDailyPlan(places, days, interests) {
-    const activityPool = sortPlacesForInterests(
+  function makeDailyPlan(places, day, totalDays, travelers, currency, usedPlaces) {
+    const attractions = pickPlaces(
       places,
-      interests
+      ["attraction", "museum", "heritage", "nature", "shopping"],
+      2,
+      usedPlaces
     );
 
-    const foodPool = places.filter(place =>
+    const restaurants = places.filter(place =>
       ["restaurant", "cafe"].includes(place.type)
     );
 
-    const stayPool = places.filter(place =>
-      place.type === "accommodation"
-    );
+    const breakfast = restaurants[(day - 1) % Math.max(restaurants.length, 1)];
+    const lunch = restaurants[(day) % Math.max(restaurants.length, 1)];
+    const dinner = restaurants[(day + 1) % Math.max(restaurants.length, 1)];
 
-    const remainingActivities = [...activityPool];
-    const schedules = [];
+    const activity1 = attractions[0] || null;
+    const activity2 = attractions[1] || null;
 
-    for (let index = 0; index < days; index++) {
-      const dayNumber = index + 1;
-
-      const morning = pickNearest(
-        remainingActivities,
-        destinationLocation
-      );
-
-      const afternoon = pickNearest(
-        remainingActivities,
-        morning || destinationLocation
-      );
-
-      const restaurantOne = foodPool.length
-        ? foodPool[index % foodPool.length]
-        : null;
-
-      const restaurantTwo = foodPool.length
-        ? foodPool[(index + 1) % foodPool.length]
-        : null;
-
-      const evening = interests.includes("relaxation")
-        ? "Relaxed evening and personal time"
-        : "Free time to enjoy the destination";
-
-      schedules.push({
-        dayNumber,
-        morning,
-        afternoon,
-        lunch: restaurantOne,
-        dinner: restaurantTwo,
-        evening,
-        theme: getDayTheme(
-          morning,
-          afternoon,
-          interests,
-          dayNumber
-        )
-      });
-    }
+    const activities = [
+      {
+        time: "8:00 AM",
+        title: "Breakfast and preparation",
+        description: breakfast
+          ? `Breakfast at ${breakfast.name}.`
+          : "Have breakfast near your accommodation.",
+        cost: estimateMealCost(currency, travelers),
+        kind: "meal"
+      },
+      {
+        time: "9:00 AM – 11:30 AM",
+        title: activity1?.name || "Explore the destination",
+        description: activity1
+          ? `Visit ${activity1.name}. Allow time for exploration, photos, and enjoying the surroundings.`
+          : "Explore a nearby attraction. Confirm its location and opening schedule locally.",
+        cost: activity1
+          ? estimateActivityCost(activity1, currency, travelers)
+          : 0,
+        kind: "activity",
+        place: activity1
+      },
+      {
+        time: "12:00 PM",
+        title: "Lunch",
+        description: lunch
+          ? `Lunch at ${lunch.name}.`
+          : "Choose a local restaurant for lunch.",
+        cost: estimateMealCost(currency, travelers),
+        kind: "meal"
+      },
+      {
+        time: "1:30 PM – 3:30 PM",
+        title: activity2?.name || "Leisure and sightseeing",
+        description: activity2
+          ? `Continue to ${activity2.name}. Take your time and enjoy the area.`
+          : "Enjoy sightseeing, shopping, or relaxing at your own pace.",
+        cost: activity2
+          ? estimateActivityCost(activity2, currency, travelers)
+          : 0,
+        kind: "activity",
+        place: activity2
+      },
+      {
+        time: "3:30 PM – 5:30 PM",
+        title: "Free time",
+        description: "Rest, enjoy refreshments, browse local shops, or return to your accommodation.",
+        cost: estimateMealCost(currency, travelers) * 0.35,
+        kind: "free"
+      },
+      {
+        time: "6:30 PM",
+        title: "Dinner",
+        description: dinner
+          ? `Dinner at ${dinner.name}.`
+          : "Enjoy dinner at a well-reviewed local restaurant.",
+        cost: estimateMealCost(currency, travelers),
+        kind: "meal"
+      },
+      {
+        time: "8:00 PM onward",
+        title: "Relaxing evening",
+        description: "Enjoy a relaxed evening. Prepare for tomorrow and get enough rest.",
+        cost: 0,
+        kind: "free"
+      }
+    ];
 
     return {
-      schedules,
-      accommodations: stayPool
+      day,
+      title: `Day ${day} – ${day === 1 ? "Arrival and exploration" : day === totalDays ? "Last-day experience" : "Discover the destination"}`,
+      activities,
+      subtotal: activities.reduce((sum, activity) => sum + activity.cost, 0)
     };
   }
 
-  function getDayTheme(morning, afternoon, interests, dayNumber) {
-    if (morning && afternoon) {
-      if (
-        morning.type === "nature" ||
-        afternoon.type === "nature"
-      ) {
-        return "Nature and discovery";
-      }
+  function buildBudget(days, travelers, currency, userBudget, dailyPlans) {
+    const dailyRate = dailyBudgetDefaults[currency] || 50;
+    const lodgingNight = estimateAccommodationNight(currency, currentDestination);
 
-      if (
-        morning.type === "heritage" ||
-        afternoon.type === "museum"
-      ) {
-        return "Culture and local discovery";
-      }
+    const accommodation = lodgingNight * Math.max(1, days - 1);
+    const food = dailyRate * 0.28 * days * travelers;
+    const activities = dailyPlans.reduce((sum, day) => sum + day.activities
+      .filter(activity => activity.kind === "activity")
+      .reduce((subtotal, activity) => subtotal + activity.cost, 0), 0);
 
-      return "Explore and experience";
-    }
+    const localTransport = dailyRate * 0.18 * days * travelers;
+    const other = dailyRate * 0.12 * days * travelers;
 
-    if (interests.includes("relaxation")) return "Leisure and relaxation";
-    if (interests.includes("food")) return "Local food and discovery";
-    if (interests.includes("adventure")) return "Adventure and exploration";
+    const total = accommodation + food + activities + localTransport + other;
 
-    return dayNumber === 1
-      ? "Arrival and first discoveries"
-      : "Local exploration";
-  }
-
-  function makeActivity({
-    time,
-    title,
-    description,
-    place = null,
-    tag = ""
-  }) {
-    const link = place
-      ? `<a href="${mapLink(place)}" target="_blank" rel="noopener noreferrer">View location ↗</a>`
-      : "";
-
-    const category = place
-      ? categoryLabels[place.type] || "Local place"
-      : tag;
-
-    return `
-      <div class="day-activity">
-        <div class="activity-time">${escapeHTML(time)}</div>
-        <div class="activity-info">
-          <h5>${escapeHTML(title)}</h5>
-          <p>${escapeHTML(description)}</p>
-          ${category ? `<span class="activity-tag">${escapeHTML(category)}</span>` : ""}
-          ${link}
-        </div>
-      </div>
-    `;
-  }
-
-  function placeDescription(place) {
-    const descriptions = {
-      attraction:
-        "Visit this mapped attraction. Allow time to explore, take photos, and enjoy the surrounding area.",
-      museum:
-        "Explore the exhibits and learn more about the destination's history and local stories.",
-      heritage:
-        "Discover the area's heritage. Follow visitor rules and respect the site.",
-      nature:
-        "Enjoy the natural surroundings. Follow local safety instructions and environmental guidelines.",
-      shopping:
-        "Explore local shops and look for locally made products and souvenirs.",
-      restaurant:
-        "Stop for a meal at this mapped establishment. Check its current menu, operating hours, and availability."
+    return {
+      accommodation,
+      food,
+      activities,
+      localTransport,
+      other,
+      total,
+      userBudget: userBudget || null,
+      perPerson: total / travelers,
+      dailyAverage: total / days
     };
-
-    return descriptions[place.type] ||
-      "Explore this mapped local place and check visitor information before going.";
   }
 
-  function renderDay(schedule) {
-    const activities = [];
+  function renderOverview(days, travelers, budget, location) {
+    if (!tripOverview) return;
 
-    if (schedule.morning) {
-      activities.push(makeActivity({
-        time: "9:00 AM",
-        title: schedule.morning.name,
-        description: placeDescription(schedule.morning),
-        place: schedule.morning
-      }));
-    } else {
-      activities.push(makeActivity({
-        time: "9:00 AM",
-        title: "Morning discovery around the destination",
-        description:
-          "Start near your accommodation or the town center. Choose a locally confirmed attraction or enjoy a relaxed walk in a public area.",
-        tag: "Flexible activity"
-      }));
-    }
-
-    if (schedule.lunch) {
-      activities.push(makeActivity({
-        time: "12:00 PM",
-        title: `Lunch at ${schedule.lunch.name}`,
-        description: placeDescription(schedule.lunch),
-        place: schedule.lunch
-      }));
-    } else {
-      activities.push(makeActivity({
-        time: "12:00 PM",
-        title: "Lunch break",
-        description:
-          "Choose a well-reviewed local eatery near your morning activity. Confirm food options and prices before ordering.",
-        tag: "Meal break"
-      }));
-    }
-
-    if (schedule.afternoon) {
-      activities.push(makeActivity({
-        time: "2:00 PM",
-        title: schedule.afternoon.name,
-        description: placeDescription(schedule.afternoon),
-        place: schedule.afternoon
-      }));
-    } else {
-      activities.push(makeActivity({
-        time: "2:00 PM",
-        title: "Afternoon at your own pace",
-        description:
-          "Use this time for a nearby locally confirmed experience, rest, shopping, or additional sightseeing.",
-        tag: "Flexible activity"
-      }));
-    }
-
-    if (schedule.dinner) {
-      activities.push(makeActivity({
-        time: "6:00 PM",
-        title: `Dinner at ${schedule.dinner.name}`,
-        description: placeDescription(schedule.dinner),
-        place: schedule.dinner
-      }));
-    } else {
-      activities.push(makeActivity({
-        time: "6:00 PM",
-        title: "Dinner and evening",
-        description:
-          "Enjoy dinner at a local restaurant close to your accommodation. Check current opening hours and arrange your return transport.",
-        tag: "Meal and rest"
-      }));
-    }
-
-    return `
-      <article class="day-card">
-        <div class="day-heading">
-          <div class="day-badge">
-            ${String(schedule.dayNumber).padStart(2, "0")}
-          </div>
-          <div>
-            <h4>Day ${schedule.dayNumber}</h4>
-            <p>${escapeHTML(schedule.theme)}</p>
-          </div>
-          <div class="day-theme">YOUR TRIP PLAN</div>
-        </div>
-        <div class="day-activities">
-          ${activities.join("")}
-        </div>
-      </article>
-    `;
-  }
-
-  function renderOverview(data) {
-    const items = [
-      ["Destination", destination],
-      ["Duration", `${data.days} days`],
-      ["Travelers", `${data.travelers} people`],
-      ["Trip budget", money(data.budget, data.currency)]
-    ];
-
-    $("tripOverview").innerHTML = items.map(([label, value]) => `
+    tripOverview.innerHTML = `
       <div class="overview-item">
-        <small>${escapeHTML(label)}</small>
-        <strong>${escapeHTML(value)}</strong>
+        <span>Destination</span>
+        <strong>${escapeHTML(currentDestination)}</strong>
       </div>
+      <div class="overview-item">
+        <span>Duration</span>
+        <strong>${days} days</strong>
+      </div>
+      <div class="overview-item">
+        <span>Travelers</span>
+        <strong>${travelers}</strong>
+      </div>
+      <div class="overview-item">
+        <span>Estimated total</span>
+        <strong>${money(budget.total)}</strong>
+      </div>
+      <div class="overview-item">
+        <span>Location data</span>
+        <strong>${location ? "Found" : "Not available"}</strong>
+      </div>
+    `;
+  }
+
+  function renderDayPlans(dailyPlans) {
+    if (!dayResults) return;
+
+    dayResults.innerHTML = dailyPlans.map(day => `
+      <article class="itinerary-day">
+        <header class="itinerary-day-header">
+          <h3>${escapeHTML(day.title)}</h3>
+          <span>${money(day.subtotal)}</span>
+        </header>
+
+        <div class="itinerary-timeline">
+          ${day.activities.map(activity => `
+            <div class="itinerary-activity">
+              <time>${escapeHTML(activity.time)}</time>
+              <div class="activity-content">
+                <h4>${escapeHTML(activity.title)}</h4>
+                <p>${escapeHTML(activity.description)}</p>
+                <span class="activity-cost">
+                  Estimated: ${money(activity.cost)}
+                </span>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </article>
     `).join("");
   }
 
-  function renderDays(data) {
-    $("dayResults").innerHTML = data.schedules
-      .map(renderDay)
-      .join("");
-  }
+  function renderBudget(budget, currency, userBudget) {
+    if (!budgetResults) return;
 
-  function renderBudget(data) {
-    const total = data.budget;
-
-    const categories = [
-      ["Transportation", .20],
-      ["Accommodation", .30],
-      ["Food and dining", .25],
-      ["Activities and entrance fees", .18],
-      ["Other expenses and buffer", .07]
+    const rows = [
+      ["Accommodation", budget.accommodation],
+      ["Food and meals", budget.food],
+      ["Activities and entrance fees", budget.activities],
+      ["Local transportation", budget.localTransport],
+      ["Other and contingency", budget.other]
     ];
 
-    $("budgetResults").innerHTML = `
-      ${categories.map(([label, percentage]) => `
-        <div class="budget-item">
-          <span>${label} · ${Math.round(percentage * 100)}%</span>
-          <strong>${money(total * percentage, data.currency)}</strong>
-        </div>
-      `).join("")}
+    budgetResults.innerHTML = `
+      <div class="budget-breakdown">
+        ${rows.map(([label, value]) => `
+          <div class="budget-row">
+            <span>${escapeHTML(label)}</span>
+            <strong>${money(value, currency)}</strong>
+          </div>
+        `).join("")}
 
-      <div class="budget-item total">
-        <span>Total estimated trip budget · ${data.days} days · ${data.travelers} travelers</span>
-        <strong>${money(total, data.currency)}</strong>
+        <div class="budget-row budget-total">
+          <span>Estimated total</span>
+          <strong>${money(budget.total, currency)}</strong>
+        </div>
+
+        <div class="budget-row">
+          <span>Estimated per traveler</span>
+          <strong>${money(budget.perPerson, currency)}</strong>
+        </div>
+
+        <div class="budget-row">
+          <span>Average per day</span>
+          <strong>${money(budget.dailyAverage, currency)}</strong>
+        </div>
       </div>
     `;
 
-    $("budgetNote").textContent =
-      `Planning estimate for the group, not a confirmed quotation. ` +
-      `Actual expenses depend on your travel dates, accommodation, ` +
-      `transport choices, activities, and current local prices.`;
+    if (budgetNote) {
+      if (userBudget > 0 && budget.total > userBudget) {
+        budgetNote.textContent =
+          `Your entered budget is ${money(userBudget)}. This estimate is above your budget by ${money(budget.total - userBudget)}. Consider simpler accommodation, fewer paid activities, or reducing travel costs.`;
+      } else if (userBudget > 0) {
+        budgetNote.textContent =
+          `Your estimated trip cost is within your entered budget of ${money(userBudget)}. Keep a reserve for unexpected expenses.`;
+      } else {
+        budgetNote.textContent =
+          "No budget was entered, so TripEase generated a planning estimate. Actual costs vary by season, availability, travel style, and provider.";
+      }
+    }
   }
 
-  function renderStay(data) {
-    const accommodation = data.accommodations.slice(0, 4);
+  function renderAccommodation(places, currency, days) {
+    if (!stayResults) return;
 
-    const cards = [];
+    const stays = places.filter(place => place.type === "accommodation").slice(0, 5);
+    const estimate = estimateAccommodationNight(currency, currentDestination);
 
-    if (accommodation.length) {
-      accommodation.forEach(place => {
-        cards.push(`
-          <article class="tip-card">
-            <h4>${escapeHTML(place.name)}</h4>
-            <p>
-              Mapped accommodation listing. Contact the property
-              directly to confirm room availability, rates, location,
-              and facilities.
-            </p>
-            <a href="${mapLink(place)}" target="_blank" rel="noopener noreferrer">
-              View location ↗
-            </a>
-          </article>
-        `);
-      });
-    } else {
-      cards.push(`
-        <article class="tip-card">
-          <h4>Choose a convenient base</h4>
-          <p>
-            Look for accommodation near the town center or your main
-            planned activities. Compare guest reviews, transport access,
-            safety, and cancellation conditions before booking.
-          </p>
-        </article>
-      `);
+    if (!stays.length) {
+      stayResults.innerHTML = `
+        <p>No named accommodation listings were returned by the map data provider.</p>
+        <p>Suggested search area: central ${escapeHTML(currentDestination)} or near the main transport hub.</p>
+        <p>Planning estimate: ${money(estimate)} per room/night. This is not a live quote.</p>
+      `;
+      return;
     }
 
-    cards.push(`
-      <article class="tip-card">
-        <h4>Getting around</h4>
-        <p>
-          Check local transport options for each stop. Road conditions,
-          island transfers, boat schedules, and journey times can vary.
-          Confirm routes with local operators before departure.
-        </p>
-      </article>
-    `);
-
-    cards.push(`
-      <article class="tip-card">
-        <h4>Plan your arrival</h4>
-        <p>
-          Confirm your arrival terminal, transfer arrangements,
-          check-in time, and the distance between your accommodation
-          and your first planned activity.
-        </p>
-      </article>
-    `);
-
-    $("stayResults").innerHTML = cards.join("");
+    stayResults.innerHTML = `
+      <p class="accommodation-note">
+        Listed properties are sourced from available map data. Rates and room availability
+        are not provided by this data source; the amount below is a planning estimate only.
+      </p>
+      <div class="stay-list">
+        ${stays.map(place => `
+          <article class="stay-card">
+            <h4>${escapeHTML(place.name)}</h4>
+            <p>${escapeHTML(place.address || currentDestination)}</p>
+            <p><strong>Planning estimate:</strong> ${money(estimate)} per room/night</p>
+            <p><strong>Estimated ${Math.max(1, days - 1)} nights:</strong>
+              ${money(estimate * Math.max(1, days - 1))}
+            </p>
+            ${place.website
+              ? `<a href="${escapeHTML(place.website)}" target="_blank" rel="noopener noreferrer">Visit website</a>`
+              : ""}
+          </article>
+        `).join("")}
+      </div>
+    `;
   }
 
-  function renderTips(data) {
+  function renderTips(destination, location, interests) {
+    if (!travelTips) return;
+
     const tips = [
-      [
-        "Confirm opening hours",
-        "Check the current operating hours, admission rules, and availability of each place before visiting."
-      ],
-      [
-        "Check actual routes",
-        "Map locations are not live directions. Check road, walking, ferry, and boat routes before travelling."
-      ],
-      [
-        "Keep a budget buffer",
-        "Set aside extra funds for unexpected expenses, price changes, and transport adjustments."
-      ],
-      [
-        "Support local communities",
-        "Consider locally owned restaurants, guides, accommodations, and community-based experiences."
-      ],
-      [
-        "Travel responsibly",
-        "Respect local customs, residents, heritage sites, wildlife, and environmental guidelines."
-      ],
-      [
-        "Your additional needs",
-        accessibilityTip(data.accessibility)
-      ]
+      "Confirm attraction opening hours, admission fees, and reservation requirements before departure.",
+      "Allow extra time for traffic, transfers, weather, and unexpected delays.",
+      "Keep a small emergency fund separate from your planned daily spending.",
+      "Check local transport availability and the last return trip before visiting distant attractions.",
+      "Use official tourism websites and accommodation providers to confirm details."
     ];
 
-    $("travelTips").innerHTML = tips.map(([title, description]) => `
-      <article class="tip-card">
-        <h4>${escapeHTML(title)}</h4>
-        <p>${escapeHTML(description)}</p>
-      </article>
-    `).join("");
+    if (!location) {
+      tips.unshift(
+        "TripEase could not verify the destination coordinates. Check the spelling or try adding the province, region, or country."
+      );
+    }
+
+    if (interests.includes("adventure")) {
+      tips.push("For outdoor activities, check weather advisories and use licensed local guides where appropriate.");
+    }
+
+    travelTips.innerHTML = `<ul>${tips.map(tip => `<li>${escapeHTML(tip)}</li>`).join("")}</ul>`;
   }
 
-  function accessibilityTip(value) {
-    const messages = {
-      wheelchair:
-        "Contact each venue about step-free access, accessible toilets, surfaces, and transport before visiting.",
-      senior:
-        "Allow rest breaks and confirm walking distances, slopes, seating, and transport access.",
-      halal:
-        "Confirm Halal certification or food preparation practices directly with restaurants.",
-      dietary:
-        "Contact restaurants in advance about ingredients, allergies, and food preparation.",
-      family:
-        "Check age restrictions, child facilities, travel time, and family-friendly arrangements.",
-      none:
-        "Check any personal requirements directly with attractions, restaurants, and accommodation providers."
-    };
+  function renderPlan(plan) {
+    currentPlan = plan;
 
-    return messages[value] || messages.none;
+    if (resultTitle) {
+      resultTitle.textContent = `Your ${plan.days}-Day Trip to ${plan.destination}`;
+    }
+
+    if (resultSubtitle) {
+      resultSubtitle.textContent =
+        `${plan.travelers} traveler(s) · ${plan.currency} · Personalized itinerary`;
+    }
+
+    renderOverview(plan.days, plan.travelers, plan.budget, plan.location);
+    renderDayPlans(plan.dailyPlans);
+    renderBudget(plan.budget, plan.currency, plan.userBudget);
+    renderAccommodation(plan.places, plan.currency, plan.days);
+    renderTips(plan.destination, plan.location, plan.interests);
+
+    show(results);
+    hide(emptyWorkspace);
+    stopLoading();
+
+    results?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function getBudget(data) {
-    const suggested =
-      (dailyPlanningRates[data.currency] || dailyPlanningRates.PHP) *
-      data.days *
-      data.travelers;
+  async function generateItinerary() {
+    if (!currentDestination) return;
 
-    return data.budget > 0 ? data.budget : suggested;
-  }
+    const days = Math.min(30, Math.max(1, Number(daysInput?.value) || 3));
+    const travelers = Math.min(20, Math.max(1, Number(travelersInput?.value) || 1));
+    const currency = getCurrency();
+    const userBudget = Math.max(0, Number(budgetInput?.value) || 0);
+    const interests = getInterests();
 
-  async function buildTrip(data, currentRequest) {
-    showLoading();
-    results.classList.add("hidden");
+    if (requestController) requestController.abort();
+    requestController = new AbortController();
+
+    setLoading("Finding destination information and preparing your itinerary...");
 
     try {
-      setLoading("Locating your destination...");
+      destinationLocation = await geocodeDestination(currentDestination);
 
-      destinationLocation = await geocodeDestination(destination);
+      let places = [];
+      if (destinationLocation) {
+        places = await fetchPlaces(destinationLocation);
+        places = sortByDistance(places, destinationLocation);
+      }
 
-      if (currentRequest !== requestNumber) return;
+      const usedPlaces = new Set();
+      const dailyPlans = [];
 
-      setLoading("Finding attractions, food places, and local stays...");
-
-      discoveredPlaces = await discoverPlaces(destinationLocation);
-
-      if (currentRequest !== requestNumber) return;
-
-      const plan = makeDailyPlan(
-        discoveredPlaces,
-        data.days,
-        data.interests
-      );
-
-      const finalData = {
-        ...data,
-        budget: getBudget(data),
-        schedules: plan.schedules,
-        accommodations: plan.accommodations
-      };
-
-      lastTrip = finalData;
-
-      $("resultTitle").textContent =
-        `${destination} Travel Itinerary`;
-
-      $("resultSubtitle").textContent =
-        `${data.days} days · ${data.travelers} traveler` +
-        `${data.travelers === 1 ? "" : "s"} · ` +
-        (data.interests.length
-          ? data.interests.join(", ")
-          : "Balanced experiences");
-
-      renderOverview(finalData);
-      renderDays(finalData);
-      renderBudget(finalData);
-      renderStay(finalData);
-      renderTips(finalData);
-
-      loadingPanel.classList.add("hidden");
-      results.classList.remove("hidden");
-
-      results.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
-
-      const namedActivities = plan.schedules.reduce(
-        (total, day) =>
-          total + Number(Boolean(day.morning)) +
-          Number(Boolean(day.afternoon)),
-        0
-      );
-
-      addMessage(
-        `Your ${destination} itinerary is ready. ` +
-        `I organized your ${data.days}-day plan around ` +
-        `${namedActivities} named mapped activities. ` +
-        `Your estimated group budget is ${money(finalData.budget, data.currency)}. ` +
-        `Please confirm local schedules, prices, and transport before travelling.`
-      );
-
-      if (!discoveredPlaces.length) {
-        $("researchNotice")?.remove();
-        addMessage(
-          "I couldn't retrieve named local places from the map service this time. " +
-          "I've provided a flexible trip structure rather than inventing attractions. " +
-          "Try again later or use a more specific destination name."
+      for (let day = 1; day <= days; day++) {
+        dailyPlans.push(
+          makeDailyPlan(places, day, days, travelers, currency, usedPlaces)
         );
       }
 
-    } catch (error) {
-      if (currentRequest !== requestNumber) return;
+      const budget = buildBudget(days, travelers, currency, userBudget, dailyPlans);
 
-      loadingPanel.classList.add("hidden");
-      showTripForm();
+      const plan = {
+        destination: currentDestination,
+        location: destinationLocation,
+        days,
+        travelers,
+        currency,
+        userBudget,
+        interests,
+        places,
+        dailyPlans,
+        budget,
+        createdAt: new Date().toISOString()
+      };
 
-      addMessage(
-        `I couldn't complete the destination search: ${error.message} ` +
-        "Your trip details are still here. Please try again."
-      );
-    }
-  }
+      renderPlan(plan);
 
-  // DESTINATION SUBMISSION
-
-  destinationForm.addEventListener("submit", event => {
-    event.preventDefault();
-
-    const value = destinationInput.value.trim();
-
-    if (!value) return;
-
-    destination = value;
-    destinationLocation = null;
-    discoveredPlaces = [];
-    lastTrip = null;
-
-    $("destinationName").textContent = destination;
-
-    addMessage(destination, "user");
-
-    addMessage(
-      `Great choice! Let's plan your trip to ${destination}. ` +
-      "Enter your budget, trip duration, number of travelers, and preferred experiences."
-    );
-
-    showTripForm();
-
-    $("budget").focus();
-    destinationInput.value = "";
-  });
-
-  // CHANGE DESTINATION
-
-  $("editDestination").addEventListener("click", () => {
-    requestNumber++;
-    destination = "";
-    destinationLocation = null;
-    discoveredPlaces = [];
-    lastTrip = null;
-
-    showEmptyWorkspace();
-    destinationInput.focus();
-
-    addMessage("Where would you like to travel next?");
-  });
-
-  // CREATE ITINERARY
-
-  tripForm.addEventListener("submit", async event => {
-    event.preventDefault();
-
-    const days = Number($("days").value);
-    const travelers = Number($("travelers").value);
-    const budgetInput = $("budget").value.trim();
-    const currency = $("currency").value;
-
-    if (!Number.isInteger(days) || days < 1 || days > 21) {
-      addMessage("Please enter a trip duration between 1 and 21 days.");
-      $("days").focus();
-      return;
-    }
-
-    if (
-      !Number.isInteger(travelers) ||
-      travelers < 1 ||
-      travelers > 20
-    ) {
-      addMessage("Please enter between 1 and 20 travelers.");
-      $("travelers").focus();
-      return;
-    }
-
-    if (
-      budgetInput &&
-      (
-        !Number.isFinite(Number(budgetInput)) ||
-        Number(budgetInput) <= 0
-      )
-    ) {
-      addMessage("Please enter a valid budget or leave it blank.");
-      $("budget").focus();
-      return;
-    }
-
-    const data = {
-      days,
-      travelers,
-      currency,
-      budget: budgetInput ? Number(budgetInput) : 0,
-      interests: getInterests(),
-      accessibility: $("accessibility").value
-    };
-
-    requestNumber++;
-    await buildTrip(data, requestNumber);
-  });
-
-  // RESET
-
-  function resetPlanner() {
-    requestNumber++;
-    destination = "";
-    destinationLocation = null;
-    discoveredPlaces = [];
-    lastTrip = null;
-
-    tripForm.reset();
-    destinationInput.value = "";
-
-    showEmptyWorkspace();
-
-    addMessage(
-      "Let's plan another trip! Enter any destination to begin."
-    );
-
-    destinationInput.focus();
-  }
-
-  $("resetButton").addEventListener("click", resetPlanner);
-  $("newPlanButton").addEventListener("click", resetPlanner);
-
-  // PDF EXPORT
-
-  async function loadPDFLibrary() {
-    if (window.html2pdf) return;
-
-    await new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-
-      script.src =
-        "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
-
-      script.onload = resolve;
-      script.onerror = () => reject(
-        new Error("The PDF library could not be loaded.")
-      );
-
-      document.head.appendChild(script);
-    });
-  }
-
-  function createPDFDocument() {
-    const exportRoot = document.createElement("div");
-    exportRoot.className = "tripease-pdf";
-
-    exportRoot.innerHTML = `
-      <div class="pdf-cover">
-        <div class="pdf-brand">TRIP<span>EASE</span></div>
-        <div class="pdf-kicker">YOUR PERSONAL TRAVEL PLAN</div>
-        <h1>${escapeHTML(destination)}</h1>
-        <p>Discover more. Travel smarter.</p>
-        <div class="pdf-cover-details">
-          <span>${lastTrip.days} DAYS</span>
-          <span>${lastTrip.travelers} TRAVELER${lastTrip.travelers === 1 ? "" : "S"}</span>
-          <span>${escapeHTML(money(lastTrip.budget, lastTrip.currency))}</span>
-        </div>
-      </div>
-    `;
-
-    const content = $("results").cloneNode(true);
-
-    content.querySelector(".download-button")?.remove();
-    content.querySelector(".results-actions")?.remove();
-
-    content.querySelectorAll("a").forEach(link => {
-      link.removeAttribute("href");
-      link.removeAttribute("target");
-    });
-
-    content.classList.remove("hidden");
-    content.style.width = "100%";
-    content.style.margin = "0";
-    content.style.color = "#293548";
-    content.style.background = "#f8f5ee";
-
-    exportRoot.appendChild(content);
-
-    const footer = document.createElement("div");
-    footer.className = "pdf-footer";
-    footer.textContent =
-      "TRIPEASE  ·  YOUR SMART TRAVEL PLANNING PARTNER  ·  " +
-      "Please verify local schedules, prices, and travel arrangements.";
-
-    exportRoot.appendChild(footer);
-
-    exportRoot.style.cssText = `
-      width: 780px;
-      padding: 28px;
-      background: #f8f5ee;
-      color: #293548;
-      font-family: Arial, sans-serif;
-      box-sizing: border-box;
-    `;
-
-    const style = document.createElement("style");
-    style.textContent = `
-      .tripease-pdf .pdf-cover {
-        padding: 42px 35px;
-        margin-bottom: 22px;
-        background: #e9dfcd;
-        border: 1px solid #d7c9b1;
-        color: #344054;
+      if (!places.length) {
+        addChatMessage(
+          "I created a general planning itinerary, but map listings were unavailable. Please verify attraction and restaurant names locally.",
+          "assistant"
+        );
+      } else {
+        addChatMessage(
+          `Your ${days}-day itinerary for ${currentDestination} is ready. Please verify opening hours, prices, and availability before booking.`,
+          "assistant"
+        );
       }
-      .tripease-pdf .pdf-brand {
-        font-size: 17px;
-        font-weight: 800;
-        letter-spacing: 3px;
-      }
-      .tripease-pdf .pdf-brand span { color: #568e89; }
-      .tripease-pdf .pdf-kicker {
-        margin-top: 55px;
-        color: #77715f;
-        font-size: 10px;
-        letter-spacing: 3px;
-        font-weight: 700;
-      }
-      .tripease-pdf .pdf-cover h1 {
-        margin: 8px 0;
-        font-family: Georgia, serif;
-        font-size: 43px;
-        font-weight: 500;
-      }
-      .tripease-pdf .pdf-cover p {
-        color: #6e6a60;
-        font-family: Georgia, serif;
-        font-style: italic;
-      }
-      .tripease-pdf .pdf-cover-details {
-        display: flex;
-        gap: 20px;
-        flex-wrap: wrap;
-        margin-top: 28px;
-        padding-top: 15px;
-        border-top: 1px solid #c9bda8;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 1px;
-      }
-      .tripease-pdf .results-title { margin: 15px 0; }
-      .tripease-pdf .results-title h2 {
-        color: #26364b;
-        font-family: Georgia, serif;
-        font-size: 25px;
-      }
-      .tripease-pdf .results-title p,
-      .tripease-pdf .block-description {
-        color: #6c7480;
-      }
-      .tripease-pdf .eyebrow { color: #628b84; }
-      .tripease-pdf .trip-overview {
-        display: grid;
-        grid-template-columns: repeat(4,1fr);
-        gap: 8px;
-      }
-      .tripease-pdf .overview-item,
-      .tripease-pdf .result-block,
-      .tripease-pdf .budget-item,
-      .tripease-pdf .tip-card {
-        color: #293548;
-        background: #fffdf8 !important;
-        border: 1px solid #ded8cc;
-        box-shadow: none;
-      }
-      .tripease-pdf .overview-item small,
-      .tripease-pdf .budget-item span,
-      .tripease-pdf .activity-info p,
-      .tripease-pdf .tip-card p {
-        color: #68717d;
-      }
-      .tripease-pdf .overview-item strong,
-      .tripease-pdf .block-heading h3,
-      .tripease-pdf .activity-info h5 {
-        color: #293548;
-      }
-      .tripease-pdf .result-block {
-        padding: 17px;
-        margin: 12px 0;
-      }
-      .tripease-pdf .block-number {
-        color: #4e817a;
-        background: #e8f0e9;
-      }
-      .tripease-pdf .day-card {
-        border: 1px solid #ded8cc;
-        background: #fffdf8;
-        break-inside: avoid;
-      }
-      .tripease-pdf .day-heading {
-        color: #293548;
-        background: #e9dfcd !important;
-      }
-      .tripease-pdf .day-badge {
-        color: #4e817a;
-        background: #f8f5ee;
-      }
-      .tripease-pdf .day-heading h4 { color: #293548; }
-      .tripease-pdf .day-heading p,
-      .tripease-pdf .day-theme { color: #6c7480; }
-      .tripease-pdf .activity-time { color: #587b9e; }
-      .tripease-pdf .activity-info h5 { color: #293548; }
-      .tripease-pdf .activity-info a { display: none; }
-      .tripease-pdf .activity-tag {
-        color: #4e817a;
-        background: #e8f0e9;
-      }
-      .tripease-pdf .budget-item.total {
-        background: #e8f0e9 !important;
-        border-color: #9cbdb2;
-      }
-      .tripease-pdf .budget-item.total strong { color: #356d63; }
-      .tripease-pdf .tip-card h4 { color: #477d73; }
-      .tripease-pdf .estimate-note,
-      .tripease-pdf .source-note { color: #74716b; }
-      .tripease-pdf .pdf-footer {
-        margin-top: 25px;
-        padding-top: 12px;
-        border-top: 1px solid #d7cfc1;
-        color: #77766f;
-        font-size: 9px;
-        text-align: center;
-      }
-      .tripease-pdf .results-actions { display: none; }
-    `;
-
-    exportRoot.prepend(style);
-
-    return exportRoot;
-  }
-
-  async function downloadPDF() {
-    if (!lastTrip) {
-      addMessage("Please create your itinerary before downloading a PDF.");
-      return;
-    }
-
-    const button = $("downloadButton");
-    const originalText = button.innerHTML;
-
-    button.disabled = true;
-    button.textContent = "Preparing PDF...";
-
-    let exportRoot = null;
-
-    try {
-      await loadPDFLibrary();
-
-      exportRoot = createPDFDocument();
-      exportRoot.style.position = "fixed";
-      exportRoot.style.left = "-10000px";
-      exportRoot.style.top = "0";
-      document.body.appendChild(exportRoot);
-
-      await new Promise(resolve => setTimeout(resolve, 300));
-
-      const safeName = destination
-        .replace(/[^a-z0-9]+/gi, "-")
-        .replace(/^-|-$/g, "")
-        .toLowerCase();
-
-      await window.html2pdf()
-        .set({
-          margin: [8, 8, 8, 8],
-          filename: `${safeName || "trip"}-TripEase-Itinerary.pdf`,
-          image: {
-            type: "jpeg",
-            quality: 0.95
-          },
-          html2canvas: {
-            scale: 2,
-            useCORS: true,
-            backgroundColor: "#f8f5ee",
-            logging: false
-          },
-          jsPDF: {
-            unit: "mm",
-            format: "a4",
-            orientation: "portrait"
-          },
-          pagebreak: {
-            mode: ["css", "legacy"],
-            avoid: [".day-card", ".tip-card", ".budget-item"]
-          }
-        })
-        .from(exportRoot)
-        .save();
-
-      addMessage("Your TripEase itinerary PDF has been prepared.");
-
     } catch (error) {
       console.error(error);
+      stopLoading();
+      show(emptyWorkspace);
 
-      addMessage(
-        "The PDF download service could not load. You can use your browser's Print option and choose Save as PDF instead."
+      addChatMessage(
+        "I couldn't retrieve destination data right now. Please check your internet connection and try again.",
+        "assistant"
       );
-
-      window.print();
-
-    } finally {
-      if (exportRoot) exportRoot.remove();
-
-      button.disabled = false;
-      button.innerHTML = originalText;
     }
   }
 
-  $("downloadButton").addEventListener("click", downloadPDF);
+  function resetTrip() {
+    currentDestination = "";
+    destinationLocation = null;
+    currentPlan = null;
+
+    if (destinationInput) destinationInput.value = "";
+    if (tripForm) tripForm.reset();
+
+    hide(tripFormSection);
+    hide(results);
+    hide(loadingPanel);
+    show(emptyWorkspace);
+
+    destinationInput?.focus();
+  }
+
+  function initializeTheme() {
+    const saved = localStorage.getItem("tripease-theme");
+    const theme = saved === "light" ? "light" : "dark";
+
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.classList.toggle("light-mode", theme === "light");
+
+    let toggle = $("themeToggle");
+
+    if (!toggle) {
+      toggle = document.createElement("button");
+      toggle.id = "themeToggle";
+      toggle.type = "button";
+      toggle.className = "theme-toggle";
+      toggle.setAttribute("aria-label", "Toggle light and dark mode");
+      toggle.textContent = theme === "light" ? "☾ Dark mode" : "☀ Light mode";
+
+      const header = document.querySelector("header");
+      header?.appendChild(toggle);
+    }
+
+    toggle.addEventListener("click", () => {
+      const isLight = document.documentElement.dataset.theme !== "light";
+      const nextTheme = isLight ? "light" : "dark";
+
+      document.documentElement.dataset.theme = nextTheme;
+      document.documentElement.classList.toggle("light-mode", isLight);
+      localStorage.setItem("tripease-theme", nextTheme);
+
+      toggle.textContent = isLight ? "☾ Dark mode" : "☀ Light mode";
+    });
+  }
+
+  async function exportPDF() {
+    if (!currentPlan || !results) return;
+
+    try {
+      if (typeof window.html2pdf !== "function") {
+        const script = document.createElement("script");
+        script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+        script.async = true;
+
+        await new Promise((resolve, reject) => {
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      }
+
+      const clone = results.cloneNode(true);
+      clone.style.background = "#ffffff";
+      clone.style.color = "#222222";
+      clone.style.padding = "24px";
+      clone.style.width = "100%";
+
+      const wrapper = document.createElement("div");
+      wrapper.appendChild(clone);
+
+      const options = {
+        margin: 10,
+        filename: `TripEase-${currentPlan.destination.replace(/[^a-z0-9]/gi, "-")}-Itinerary.pdf`,
+        image: { type: "jpeg", quality: 0.95 },
+        html2canvas: { scale: 1.5, useCORS: true },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        pagebreak: { mode: ["avoid-all", "css", "legacy"] }
+      };
+
+      await window.html2pdf().set(options).from(wrapper).save();
+    } catch (error) {
+      console.error("PDF export failed:", error);
+      alert("PDF export failed. Please try again or use your browser's Print → Save as PDF.");
+    }
+  }
+
+  destinationForm?.addEventListener("submit", event => {
+    event.preventDefault();
+
+    const value = destinationInput?.value.trim();
+    if (!value) return;
+
+    currentDestination = value;
+    if (destinationName) destinationName.textContent = value;
+
+    show(tripFormSection);
+    hide(emptyWorkspace);
+    hide(results);
+
+    tripFormSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  editDestination?.addEventListener("click", () => {
+    show(tripFormSection);
+    destinationInput?.focus();
+  });
+
+  tripForm?.addEventListener("submit", event => {
+    event.preventDefault();
+    generateItinerary();
+  });
+
+  resetButton?.addEventListener("click", resetTrip);
+  newPlanButton?.addEventListener("click", resetTrip);
+  downloadButton?.addEventListener("click", exportPDF);
+
+  initializeTheme();
+  show(emptyWorkspace);
 });
