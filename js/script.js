@@ -2,711 +2,335 @@
 "use strict";
 
 document.addEventListener("DOMContentLoaded", () => {
-  const $ = id => document.getElementById(id);
+  const $ = (id) => document.getElementById(id);
 
-  const destinationForm = $("destinationForm");
-  const destinationInput = $("destinationInput");
-  const tripForm = $("tripForm");
-  const results = $("results");
-
-  let origin = "";
-  let destination = "";
-  let destinationLocation = null;
-  let places = [];
-  let lastTrip = null;
-  let requestId = 0;
-
-  const cache = new Map();
-
-  const symbols = {
-    PHP: "₱", USD: "$", EUR: "€", GBP: "£",
-    JPY: "¥", SGD: "S$"
-  };
-
-  const dailyRates = {
-    PHP: 2500, USD: 50, EUR: 46,
-    GBP: 40, JPY: 7500, SGD: 67
-  };
-
+  const form = $("tripForm");
   const themeToggle = $("themeToggle");
+  const themeIcon = $("themeIcon");
+  const themeLabel = $("themeLabel");
 
-  function setTheme(theme) {
-    document.body.dataset.theme = theme;
-    themeToggle.textContent = theme === "dark" ? "☀ Light mode" : "☾ Dark mode";
-    try { localStorage.setItem("tripease-theme", theme); } catch {}
-  }
+  $("year").textContent = new Date().getFullYear();
 
-  let savedTheme = "dark";
-  try { savedTheme = localStorage.getItem("tripease-theme") || "dark"; } catch {}
-  setTheme(savedTheme === "light" ? "light" : "dark");
+  // LIGHT / DARK MODE
+  const savedTheme = localStorage.getItem("tripease-theme") || "light";
+  setTheme(savedTheme);
 
   themeToggle.addEventListener("click", () => {
-    setTheme(document.body.dataset.theme === "dark" ? "light" : "dark");
+    const current = document.documentElement.dataset.theme || "light";
+    const next = current === "dark" ? "light" : "dark";
+    setTheme(next);
+    localStorage.setItem("tripease-theme", next);
   });
 
-  function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, c => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;",
-      '"': "&quot;", "'": "&#039;"
-    })[c]);
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    const dark = theme === "dark";
+    themeIcon.textContent = dark ? "☀" : "☾";
+    themeLabel.textContent = dark ? "Light mode" : "Dark mode";
+    themeToggle.setAttribute(
+      "aria-label",
+      dark ? "Switch to light mode" : "Switch to dark mode"
+    );
   }
 
-  function money(value, currency) {
-    return `${symbols[currency] || ""}${Math.round(value).toLocaleString("en-US")}`;
-  }
-
-  function addMessage(message, sender = "assistant") {
-    const wrap = document.createElement("div");
-    wrap.className = `message ${sender}-message`;
-
-    const avatar = document.createElement("div");
-    avatar.className = "avatar";
-    avatar.textContent = sender === "user" ? "●" : "✦";
-
-    const bubble = document.createElement("div");
-    bubble.className = "bubble";
-
-    const p = document.createElement("p");
-    p.textContent = message;
-
-    bubble.appendChild(p);
-    wrap.append(avatar, bubble);
-    $("chatMessages").appendChild(wrap);
-    $("chatMessages").scrollTop = $("chatMessages").scrollHeight;
-  }
-
-  function showLoading(message) {
-    $("emptyWorkspace").classList.add("hidden");
-    $("tripFormSection").classList.add("hidden");
-    $("loadingPanel").classList.remove("hidden");
-    $("loadingText").textContent = message;
-    results.classList.add("hidden");
-  }
-
-  function showForm() {
-    $("emptyWorkspace").classList.add("hidden");
-    $("loadingPanel").classList.add("hidden");
-    $("tripFormSection").classList.remove("hidden");
-  }
-
-  function parseRoute(value) {
-    const separators = [" → ", " -> ", " to ", " TO ", " To "];
-
-    for (const separator of separators) {
-      const index = value.indexOf(separator);
-      if (index > 0) {
-        return {
-          origin: value.slice(0, index).trim(),
-          destination: value.slice(index + separator.length).trim()
-        };
+  // DEMONSTRATION ITINERARY
+  // This is a sample plan, not live-verified booking information.
+  const puertoPrincesaPlan = {
+    title: "Puerto Princesa, Palawan",
+    subtitle: "4 days · 3 nights · Sample door-to-door travel plan",
+    hotels: [
+      {
+        name: "Go Hotels Puerto Princesa",
+        location: "North Road, cor. San Miguel Road, Puerto Princesa",
+        description: "A practical budget-oriented hotel option. Check room type, inclusions, and current availability before booking.",
+        price: 1800
+      },
+      {
+        name: "Fersal Hotel Puerto Princesa",
+        location: "Puerto Princesa City",
+        description: "Another hotel option to compare for location, room inclusions, and transport access.",
+        price: 2200
+      },
+      {
+        name: "Canvas Boutique Hotel",
+        location: "Puerto Princesa City, near the airport area",
+        description: "A more design-focused accommodation option. Confirm the exact room rate and taxes for your dates.",
+        price: 3500
       }
-    }
+    ],
+    days: [
+      {
+        title: "Day 1 — Arrival and Puerto Princesa city highlights",
+        intro: "Travel from Quezon City to Manila airport, fly to Puerto Princesa, check in, and explore selected city landmarks.",
+        activities: [
+          ["3:30 AM", "Prepare and leave your home", "258 Area 9 Nawasa Line, Barangay Holy Spirit, Quezon City", "Book a metered taxi or app-based ride to NAIA. Allow extra time for traffic and airport procedures.", "Private car / taxi", "1 hr 30 min–2 hr", "₱600–₱1,000"],
+          ["5:30 AM", "Airport check-in", "NAIA Terminal — confirm terminal with airline", "Arrive at the correct terminal. Check in, drop baggage if needed, and proceed through security.", "Walking inside airport", "1–2 hr", "Included"],
+          ["7:30 AM", "Flight to Puerto Princesa", "Manila (MNL) to Puerto Princesa (PPS)", "Take your booked direct flight. Flight time is commonly around 1 hr 20 min, subject to airline schedule.", "Commercial flight", "About 1 hr 20 min", "₱3,500 estimate"],
+          ["9:30 AM", "Airport transfer", "Puerto Princesa International Airport to hotel", "Collect baggage and meet your pre-arranged hotel transfer or take an available airport tricycle/taxi. Confirm fare before departure.", "Hotel transfer / tricycle", "15–30 min", "₱150–₱350"],
+          ["10:00 AM", "Hotel bag drop", "Selected hotel in Puerto Princesa", "Ask whether early check-in is available. If the room is not ready, leave luggage with reception if permitted.", "Walking", "20 min", "No extra cost assumed"],
+          ["11:00 AM", "Lunch", "Kinabuchs Grill and Bar", "Try local Filipino dishes and seafood. Ask for menu prices before ordering.", "Tricycle / taxi", "10–20 min", "₱250–₱400"],
+          ["12:30 PM", "Puerto Princesa Cathedral", "Immaculate Conception Cathedral", "Visit this well-known blue-and-white church near the city center. Observe respectful dress and quiet behavior.", "Tricycle, then short walk", "30–40 min", "Free; donations optional"],
+          ["1:15 PM", "Plaza Cuartel", "Plaza Cuartel, near the cathedral", "Explore this historic memorial site and read the interpretive information to understand its World War II history.", "Walk", "5–10 min walk; 30 min visit", "Free / subject to local rules"],
+          ["2:00 PM", "Hotel check-in and rest", "Selected hotel", "Return to the hotel, complete check-in, unpack, hydrate, and rest after the journey.", "Tricycle / taxi", "10–20 min", "₱100–₱200"],
+          ["4:00 PM", "Mitra's Ranch", "Mitra's Ranch, Sta. Monica", "Enjoy the elevated view of Puerto Princesa and the surrounding landscape. Confirm entrance and activity fees on arrival.", "Tricycle / hired vehicle", "20–30 min each way", "₱200–₱400 transport estimate; fees extra if applicable"],
+          ["5:15 PM", "Baker's Hill", "Baker's Hill, Sta. Monica", "Walk around the landscaped grounds and browse the bakery for local pastries and souvenirs.", "Short ride from Mitra's Ranch", "10–15 min ride; 45 min visit", "₱100–₱250 snacks / purchases"],
+          ["6:30 PM", "Dinner", "KaLui Restaurant", "A popular seafood and Filipino dining stop. Reservations may be advisable. Check current opening hours and menu prices.", "Tricycle / taxi", "15–25 min", "₱400–₱650"],
+          ["7:45 PM", "Return to hotel", "Selected hotel", "Return to your accommodation. Prepare swimwear, sun protection, water, and any tour requirements for tomorrow.", "Tricycle / taxi", "10–20 min", "₱100–₱200"],
+          ["8:15 PM", "Free time and rest", "Hotel", "Relax, shower, charge your phone, and get enough sleep before the Underground River tour.", "Free time", "Until bedtime", "₱0"]
+        ]
+      },
+      {
+        title: "Day 2 — Puerto Princesa Underground River",
+        intro: "A full-day nature excursion to one of Palawan's best-known attractions. Tour inclusions, permits, departure times, and fees must be confirmed with the operator.",
+        activities: [
+          ["6:00 AM", "Wake up and prepare", "Hotel", "Wear comfortable clothes and footwear. Bring drinking water, sun protection, a small dry bag, and cash.", "At accommodation", "45 min", "₱0"],
+          ["6:45 AM", "Breakfast", "Hotel or nearby breakfast shop", "Eat before departure. Confirm whether breakfast is included in your room rate.", "Walk", "30 min", "₱150–₱250"],
+          ["7:30 AM", "Tour pickup", "Hotel pickup point", "Meet your confirmed Underground River tour operator. Check the booking voucher and ask what the package includes.", "Tour van", "Pickup window varies", "Included in tour estimate"],
+          ["8:00 AM", "Drive to Sabang", "Puerto Princesa to Sabang", "Travel through countryside and coastal scenery. Follow the operator's instructions for any stops.", "Shared tour van", "About 1 hr 30 min–2 hr", "Included in tour estimate"],
+          ["10:00 AM", "Underground River registration", "Puerto Princesa Subterranean River National Park visitor area", "Complete the required registration and permit process with your accredited tour operator. Wait for your assigned boat schedule.", "Walking", "30–60 min or longer", "Included only if specified by package"],
+          ["11:00 AM", "Boat transfer", "Sabang beach to cave entrance", "Board the authorized boat when called. Wear your life vest and follow staff safety instructions.", "Motorized outrigger boat", "About 15–20 min", "Confirm package inclusion"],
+          ["11:30 AM", "Underground River tour", "Puerto Princesa Subterranean River National Park", "Explore the remarkable limestone cave and underground river with the authorized audio-guided or assigned tour arrangement.", "Paddle boat", "About 45–60 min", "Confirm permits and fees"],
+          ["12:45 PM", "Lunch", "Designated Sabang lunch venue", "Enjoy the lunch included in your package, if provided. Otherwise, pay directly at the restaurant.", "Walk", "45–60 min", "₱250–₱450 if not included"],
+          ["2:00 PM", "Sabang free time", "Sabang beach area", "Relax by the shore, take photographs, or browse local stalls. Swimming depends on sea conditions and safety advisories.", "Walk", "30–45 min", "₱0–₱150"],
+          ["3:00 PM", "Return to Puerto Princesa", "Sabang to hotel", "Board your assigned tour van and return to the city. Travel time depends on traffic and tour arrangements.", "Shared tour van", "About 1 hr 30 min–2 hr", "Included in tour estimate"],
+          ["5:00 PM", "Hotel rest", "Selected hotel", "Freshen up and take a break after the full-day excursion.", "Walking", "1 hr", "₱0"],
+          ["6:30 PM", "Dinner", "Badjao Seafront Restaurant", "Enjoy a seafood dinner in a waterfront setting. Confirm operating hours, reservations, and menu prices.", "Tricycle / taxi", "15–25 min", "₱350–₱600"],
+          ["8:00 PM", "Return and free time", "Selected hotel", "Return to the hotel. Keep the evening relaxed and prepare for the next day's island-hopping activity.", "Tricycle / taxi", "15–25 min", "₱100–₱200"]
+        ]
+      },
+      {
+        title: "Day 3 — Honda Bay island-hopping adventure",
+        intro: "A day on the water visiting selected Honda Bay islands. The final island sequence depends on weather, sea conditions, boat assignment, and the tour operator.",
+        activities: [
+          ["6:00 AM", "Wake up and prepare", "Hotel", "Pack swimwear, towel, sunblock, water, waterproof pouch, and a change of clothes.", "At accommodation", "45 min", "₱0"],
+          ["6:45 AM", "Breakfast", "Hotel or nearby café", "Have breakfast before the tour. Bring light snacks if allowed by the operator.", "Walk", "30 min", "₱150–₱250"],
+          ["7:30 AM", "Tour pickup", "Hotel pickup point", "Meet your confirmed Honda Bay tour operator. Check the boat, environmental fees, entrance fees, and lunch inclusions.", "Tour van", "Pickup time varies", "Included in tour estimate"],
+          ["8:15 AM", "Travel to Honda Bay", "Puerto Princesa city to Honda Bay wharf", "Ride to the wharf and follow the guide's registration and boat assignment instructions.", "Shared van", "30–45 min", "Included in tour estimate"],
+          ["9:00 AM", "Boat departure", "Honda Bay wharf", "Board the assigned boat. Wear your life vest and keep valuables protected from water.", "Motorized outrigger boat", "15–30 min between stops", "Boat fee / package inclusion to confirm"],
+          ["9:30 AM", "Island visit", "Luli Island", "Visit the sandbar island known for its changing shoreline. Follow local swimming and tide instructions.", "Boat and walking", "1–1.5 hr", "Entrance fee to confirm"],
+          ["11:00 AM", "Island visit", "Cowrie Island", "Enjoy the beach, relax under shaded areas, and take time for photographs. Optional activities may cost extra.", "Boat and walking", "1–1.5 hr", "Entrance fee to confirm"],
+          ["12:30 PM", "Lunch break", "Designated island lunch area", "Eat the tour-provided lunch if included. Otherwise, purchase food from an available island vendor.", "Walking", "45–60 min", "₱250–₱400 if not included"],
+          ["1:30 PM", "Island visit", "Pambato Reef or another operator-approved stop", "Enjoy the marine environment only if sea conditions and local rules permit. Use reef-safe practices and never touch coral or wildlife.", "Boat / snorkeling", "45–60 min", "Equipment or fees to confirm"],
+          ["3:00 PM", "Return to the wharf", "Honda Bay to city", "Return by assigned boat, then meet your transport back to the hotel.", "Boat and shared van", "45–60 min combined", "Included in tour estimate"],
+          ["4:00 PM", "Hotel rest and free time", "Selected hotel", "Shower, rest, and enjoy unplanned personal time. Keep the evening flexible in case the tour returns late.", "Walking", "1.5–2 hr", "₱0"],
+          ["6:30 PM", "Dinner", "Gerry's Grill, SM City Puerto Princesa", "Choose from Filipino grilled dishes and familiar comfort food. Check the current menu and branch hours.", "Tricycle / taxi", "10–20 min", "₱300–₱500"],
+          ["8:00 PM", "Last evening in Puerto Princesa", "Hotel or nearby area", "Enjoy free time, organize souvenirs, and pack most of your belongings for tomorrow's flight.", "Free time", "Until bedtime", "₱0"]
+        ]
+      },
+      {
+        title: "Day 4 — Check-out and return to Quezon City",
+        intro: "Have breakfast, check out, travel to the airport, and return to your original starting point in Quezon City.",
+        activities: [
+          ["6:30 AM", "Wake up and pack", "Selected hotel", "Check drawers, bathroom, charging outlets, and safe before leaving. Keep identification and flight details accessible.", "At accommodation", "45 min", "₱0"],
+          ["7:15 AM", "Breakfast", "Hotel or nearby café", "Have breakfast and settle any personal hotel charges.", "Walk", "30 min", "₱150–₱250"],
+          ["8:00 AM", "Hotel check-out", "Selected hotel", "Return room keys and confirm that your bill is settled. Ask reception to arrange airport transport if needed.", "Walking", "20 min", "No extra cost assumed"],
+          ["8:30 AM", "Airport transfer", "Hotel to Puerto Princesa International Airport", "Take your confirmed hotel transfer, tricycle, or taxi. Allow enough time for airport check-in.", "Hotel transfer / tricycle", "15–30 min", "₱150–₱350"],
+          ["9:00 AM", "Airport check-in", "Puerto Princesa International Airport", "Check the flight display, airline counter, baggage allowance, and boarding gate.", "Walking", "1–2 hr", "Included"],
+          ["11:00 AM", "Flight to Manila", "Puerto Princesa (PPS) to Manila (MNL)", "Board your booked flight. Confirm the actual departure time and terminal in advance.", "Commercial flight", "About 1 hr 20 min", "₱3,500 estimate"],
+          ["12:30 PM", "Arrival in Manila", "NAIA", "Collect baggage and check your onward route home. Traffic conditions may affect your return journey.", "Walking", "30–60 min", "Included"],
+          ["1:30 PM", "Travel to Quezon City", "NAIA to Barangay Holy Spirit, Quezon City", "Use a metered taxi or app-based ride. Confirm the destination address before departure.", "Private car / taxi", "1–2 hr or more", "₱600–₱1,000"],
+          ["3:00 PM", "Arrive home", "258 Area 9 Nawasa Line, Barangay Holy Spirit, Quezon City", "Unload your belongings and check that all luggage and personal items are accounted for.", "Walking", "End of trip", "₱0"]
+        ]
+      }
+    ],
+    tips: [
+      "Book flights and accommodation only after checking the actual travel dates, baggage rules, cancellation conditions, and total price.",
+      "For the Underground River, use an authorized tour operator and confirm permits, environmental fees, boat transfers, and lunch inclusions.",
+      "Honda Bay island stops can change because of weather, tide, boat assignments, and local regulations.",
+      "Confirm all transport fares before boarding. App-based fares and metered taxi fares may change with demand and traffic.",
+      "Bring valid identification, cash for small vendors, drinking water, sun protection, and a waterproof pouch.",
+      "Keep a flexible schedule. The times shown are planning targets, not guaranteed transport or tour departure times."
+    ],
+    costs: [
+      ["Quezon City ↔ NAIA ground transport", 1600],
+      ["Round-trip Manila ↔ Puerto Princesa flights", 7000],
+      ["Airport transfers in Puerto Princesa", 700],
+      ["Accommodation — 3 nights (₱1,800/night estimate)", 5400],
+      ["Meals and drinking water", 2400],
+      ["Day 1 city transport and local visits", 700],
+      ["Day 2 Underground River tour estimate", 2400],
+      ["Day 3 Honda Bay tour estimate", 1950],
+      ["Environmental / entrance fees allowance", 300],
+      ["Additional local rides", 500],
+      ["Snacks and souvenirs allowance", 800]
+    ]
+  };
 
-    return { origin: "", destination: value.trim() };
-  }
-
-  destinationForm.addEventListener("submit", event => {
+  form.addEventListener("submit", (event) => {
     event.preventDefault();
 
-    const value = destinationInput.value.trim();
-    if (!value) return;
+    const origin = $("origin").value.trim();
+    const destination = $("destination").value.trim();
+    const days = Number($("days").value);
+    const travelers = Math.max(1, Number($("travelers").value) || 1);
+    const budget = Number($("budget").value) || 0;
 
-    const route = parseRoute(value);
-    origin = route.origin;
-    destination = route.destination;
-
-    if (!destination) {
-      addMessage("Please enter a destination.", "assistant");
+    if (!origin || !destination) {
+      alert("Please enter both your place of origin and destination.");
       return;
     }
 
-    addMessage(value, "user");
-    $("destinationName").textContent =
-      origin ? `${origin} → ${destination}` : destination;
+    $("welcomeState").classList.add("hidden");
+    $("itineraryResult").classList.add("hidden");
+    $("loadingState").classList.remove("hidden");
 
-    addMessage(
-      `Wonderful! Your destination is ${destination}. Now tell me your trip duration, number of travelers, budget, and preferred experiences.`,
-      "assistant"
-    );
+    window.setTimeout(() => {
+      $("loadingState").classList.add("hidden");
 
-    showForm();
-    $("tripFormSection").scrollIntoView({ behavior: "smooth", block: "nearest" });
-    destinationInput.value = "";
-  });
+      if (!destination.toLowerCase().includes("puerto princesa")) {
+        showDemoLimitation(origin, destination);
+        return;
+      }
 
-  $("editDestination").addEventListener("click", () => {
-    showEmpty();
-    destinationInput.focus();
-  });
-
-  function showEmpty() {
-    $("tripFormSection").classList.add("hidden");
-    $("loadingPanel").classList.add("hidden");
-    $("emptyWorkspace").classList.remove("hidden");
-    results.classList.add("hidden");
-  }
-
-  $("resetButton").addEventListener("click", resetTrip);
-  $("newPlanButton").addEventListener("click", resetTrip);
-  $("printButton").addEventListener("click", () => window.print());
-
-  function resetTrip() {
-    requestId++;
-    origin = "";
-    destination = "";
-    lastTrip = null;
-    tripForm.reset();
-    $("chatMessages").innerHTML = "";
-    addMessage("Hello, traveler! Where will your journey begin, and where would you like to go?");
-    showEmpty();
-    destinationInput.value = "";
-    destinationInput.focus();
-  }
-
-  async function fetchJSON(url, options = {}, timeout = 15000) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeout);
-
-    try {
-      const response = await fetch(url, {
-        ...options,
-        signal: controller.signal
+      renderItinerary({
+        origin,
+        destination,
+        days,
+        travelers,
+        budget
       });
-      if (!response.ok) throw new Error(`Online service error: ${response.status}`);
-      return await response.json();
-    } finally {
-      clearTimeout(timer);
-    }
-  }
+    }, 450);
+  });
 
-  async function geocode(query) {
-    const key = `geo:${query.toLowerCase()}`;
-    if (cache.has(key)) return cache.get(key);
-
-    const searches = [
-      `${query}, Philippines`,
-      query
-    ];
-
-    for (const search of searches) {
-      try {
-        const url = new URL("https://nominatim.openstreetmap.org/search");
-        url.searchParams.set("q", search);
-        url.searchParams.set("format", "jsonv2");
-        url.searchParams.set("limit", "1");
-        url.searchParams.set("addressdetails", "1");
-
-        const data = await fetchJSON(url.toString());
-
-        if (!data.length) continue;
-
-        const result = {
-          lat: Number(data[0].lat),
-          lon: Number(data[0].lon),
-          name: data[0].display_name,
-          address: data[0].address || {}
-        };
-
-        if (!Number.isFinite(result.lat) || !Number.isFinite(result.lon)) continue;
-
-        cache.set(key, result);
-        return result;
-      } catch (error) {
-        // Continue with the next search query.
-      }
-    }
-
-    throw new Error("I couldn't locate this destination. Please include its city and province.");
-  }
-
-  function classify(tags) {
-    if (["hotel", "hostel", "guest_house", "motel", "apartment"].includes(tags.tourism)) return "stay";
-    if (["restaurant", "fast_food", "food_court"].includes(tags.amenity)) return "food";
-    if (["cafe", "ice_cream"].includes(tags.amenity)) return "cafe";
-    if (tags.historic || tags.heritage) return "heritage";
-    if (tags.tourism === "museum") return "museum";
-    if (tags.shop) return "shopping";
-    if (tags.natural || ["park", "nature_reserve", "garden"].includes(tags.leisure)) return "nature";
-    if (["attraction", "viewpoint", "zoo", "theme_park", "gallery"].includes(tags.tourism)) return "attraction";
-    return "other";
-  }
-
-  function normalizePlaces(elements) {
-    const seen = new Set();
-
-    return elements.map(element => {
-      const tags = element.tags || {};
-      const name = tags.name || tags["name:en"] || tags.official_name;
-      const lat = element.lat ?? element.center?.lat;
-      const lon = element.lon ?? element.center?.lon;
-
-      if (!name || !Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon))) return null;
-
-      return {
-        id: `${element.type}-${element.id}`,
-        name,
-        lat: Number(lat),
-        lon: Number(lon),
-        type: classify(tags),
-        address: [
-          tags["addr:street"],
-          tags["addr:suburb"],
-          tags["addr:city"] || tags["addr:town"] || tags["addr:province"]
-        ].filter(Boolean).join(", "),
-        website: tags.website || tags["contact:website"] || "",
-        hours: tags.opening_hours || ""
-      };
-    }).filter(place => {
-      if (!place) return false;
-      const key = place.name.toLowerCase().trim();
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  }
-
-  async function searchPlaces(location) {
-    const key = `places:${location.lat.toFixed(3)}:${location.lon.toFixed(3)}`;
-    if (cache.has(key)) return cache.get(key);
-
-    const query = `
-      [out:json][timeout:20];
-      (
-        nwr(around:25000,${location.lat},${location.lon})["tourism"~"attraction|museum|viewpoint|zoo|theme_park|gallery|hotel|hostel|guest_house"];
-        nwr(around:25000,${location.lat},${location.lon})["historic"];
-        nwr(around:25000,${location.lat},${location.lon})["heritage"];
-        nwr(around:25000,${location.lat},${location.lon})["leisure"~"park|nature_reserve|garden"];
-        nwr(around:25000,${location.lat},${location.lon})["natural"~"beach|waterfall|cave_entrance|hot_spring"];
-        nwr(around:25000,${location.lat},${location.lon})["amenity"~"restaurant|cafe|fast_food|food_court"];
-        nwr(around:25000,${location.lat},${location.lon})["shop"];
-      );
-      out center tags;
+  function showDemoLimitation(origin, destination) {
+    $("welcomeState").classList.remove("hidden");
+    $("welcomeState").innerHTML = `
+      <div class="welcome-icon">✦</div>
+      <div class="eyebrow">DESTINATION RECEIVED</div>
+      <h2>${escapeHTML(destination)}</h2>
+      <p>Your starting point is ${escapeHTML(origin)}.</p>
+      <p>This front-end demonstration currently contains a sample itinerary for Puerto Princesa only. It does not yet have a live research or AI service to safely create a verified itinerary for this destination.</p>
+      <p>Connect a secure backend itinerary service to generate destination-specific attractions, routes, accommodation, and updated prices.</p>
     `;
-
-    const endpoints = [
-      "https://overpass-api.de/api/interpreter",
-      "https://overpass.kumi.systems/api/interpreter"
-    ];
-
-    for (const endpoint of endpoints) {
-      try {
-        const data = await fetchJSON(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-          body: "data=" + encodeURIComponent(query)
-        }, 25000);
-
-        const found = normalizePlaces(data.elements || []);
-        if (found.length) {
-          cache.set(key, found);
-          return found;
-        }
-      } catch (error) {
-        // Try the backup map data server.
-      }
-    }
-
-    cache.set(key, []);
-    return [];
   }
 
-  function distance(a, b) {
-    const rad = n => n * Math.PI / 180;
-    const dLat = rad(b.lat - a.lat);
-    const dLon = rad(b.lon - a.lon);
-    const value = Math.sin(dLat / 2) ** 2 +
-      Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) *
-      Math.sin(dLon / 2) ** 2;
-    return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
-  }
+  function renderItinerary(input) {
+    const plan = puertoPrincesaPlan;
+    const nights = Math.max(0, input.days - 1);
+    const totalPerPerson = plan.costs.reduce((sum, item) => sum + item[1], 0);
+    const total = totalPerPerson * input.travelers;
+    const hotelTotal = 1800 * nights;
 
-  function mapLink(place) {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name + " " + destination)}`;
-  }
+    $("tripTitle").textContent = plan.title;
+    $("tripSubtitle").textContent =
+      `${input.origin} → ${plan.title} · ${input.days} days / ${nights} nights · ${input.travelers} traveler(s)`;
 
-  function directionsLink(from, to, mode = "driving") {
-    const url = new URL("https://www.google.com/maps/dir/");
-    url.searchParams.set("api", "1");
-    url.searchParams.set("origin", from);
-    url.searchParams.set("destination", to);
-    url.searchParams.set("travelmode", mode);
-    return url.toString();
-  }
+    $("notice").textContent =
+      "DEMONSTRATION ITINERARY: The route and named places below are a sample planning guide. Prices, schedules, operating hours, availability, entrance fees, and tour inclusions have not been live-verified. Confirm them with the relevant airline, hotel, transport provider, and tour operator before travel.";
 
-  function sortByInterest(list, interests) {
-    return [...list].sort((a, b) => {
-      function score(place) {
-        let points = 0;
-        if (interests.includes("nature") && place.type === "nature") points += 5;
-        if (interests.includes("culture") && ["heritage", "museum"].includes(place.type)) points += 5;
-        if (interests.includes("adventure") && ["nature", "attraction"].includes(place.type)) points += 4;
-        if (interests.includes("food") && ["food", "cafe"].includes(place.type)) points += 5;
-        if (interests.includes("shopping") && place.type === "shopping") points += 5;
-        if (interests.includes("relaxation") && place.type === "nature") points += 3;
-        if (interests.includes("family") && ["attraction", "nature", "museum"].includes(place.type)) points += 3;
-        if (interests.includes("romantic") && ["nature", "attraction"].includes(place.type)) points += 3;
-        return points;
-      }
-      return score(b) - score(a);
-    });
-  }
+    $("overview").innerHTML = [
+      ["Starting point", input.origin],
+      ["Destination", plan.title],
+      ["Duration", `${input.days} days / ${nights} nights`],
+      ["Travelers", input.travelers]
+    ].map(([label, value]) => `
+      <div class="overview-item">
+        <span>${escapeHTML(label)}</span>
+        <strong>${escapeHTML(String(value))}</strong>
+      </div>
+    `).join("");
 
-  function nearest(available, from) {
-    if (!available.length) return null;
-    let index = 0;
-    let best = Infinity;
-    available.forEach((place, i) => {
-      const d = distance(from, place);
-      if (d < best) { best = d; index = i; }
-    });
-    return available.splice(index, 1)[0];
-  }
+    $("accommodationList").innerHTML = plan.hotels.map((hotel) => `
+      <article class="hotel-card">
+        <h4>${escapeHTML(hotel.name)}</h4>
+        <p><strong>Location:</strong> ${escapeHTML(hotel.location)}</p>
+        <p>${escapeHTML(hotel.description)}</p>
+        <div class="hotel-price">About ${money(hotel.price)} / night</div>
+      </article>
+    `).join("");
 
-  function selectedInterests() {
-    return [...document.querySelectorAll('input[name="interest"]:checked')].map(input => input.value);
-  }
-
-  function getFoodNear(place, foodPool) {
-    if (!foodPool.length) return null;
-    let best = foodPool[0];
-    let bestDistance = Infinity;
-    for (const item of foodPool) {
-      const d = distance(place || destinationLocation, item);
-      if (d < bestDistance) { best = item; bestDistance = d; }
-    }
-    return best;
-  }
-
-  function buildSchedule(days, interests, foundPlaces) {
-    const activityPool = sortByInterest(
-      foundPlaces.filter(p => ["attraction", "nature", "heritage", "museum", "shopping"].includes(p.type)),
-      interests
-    );
-    const foodPool = foundPlaces.filter(p => ["food", "cafe"].includes(p.type));
-    const stayPool = foundPlaces.filter(p => p.type === "stay");
-
-    const remaining = [...activityPool];
-    const schedules = [];
-    let current = destinationLocation;
-
-    for (let day = 1; day <= days; day++) {
-      const first = nearest(remaining, current);
-      const second = nearest(remaining, first || current);
-      const lunch = getFoodNear(first || current, foodPool);
-      const dinner = getFoodNear(second || current, foodPool);
-
-      schedules.push({ day, first, second, lunch, dinner });
-      if (second) current = second;
-      else if (first) current = first;
-    }
-
-    return { schedules, stays: stayPool };
-  }
-
-  function costForType(type) {
-    const estimates = {
-      attraction: 200,
-      nature: 150,
-      heritage: 100,
-      museum: 150,
-      shopping: 0,
-      food: 250,
-      cafe: 150,
-      other: 100
-    };
-    return estimates[type] ?? 100;
-  }
-
-  function activityDescription(place) {
-    if (!place) return "Keep this period flexible. Ask your accommodation or local tourism office for a currently operating nearby attraction.";
-    const descriptions = {
-      attraction: "Explore the attraction, read its visitor information, take photographs, and allow time to enjoy the surroundings.",
-      nature: "Enjoy the natural scenery. Follow local safety rules, stay on marked paths, and avoid leaving litter.",
-      heritage: "Discover the local history and heritage. Respect site rules and cultural practices.",
-      museum: "Explore the exhibits and learn about the destination's history, culture, and community.",
-      shopping: "Explore local shops and look for locally made products and souvenirs."
-    };
-    return descriptions[place.type] || "Explore the place and confirm visitor information before arriving.";
-  }
-
-  function transportText(from, to) {
-    if (!to) return "No mapped stop was found. Ask your accommodation for a safe local transport recommendation.";
-    const km = from ? distance(from, to) : 0;
-    if (km < 0.8) {
-      return `Walk approximately ${Math.max(5, Math.round(km * 12))}–${Math.max(10, Math.round(km * 18))} minutes, subject to the actual pedestrian route. Check the walking map.`;
-    }
-    return `Suggested local tricycle or taxi. Confirm the fare before boarding. The road distance and traffic may differ from the straight-line distance of approximately ${km.toFixed(1)} km.`;
-  }
-
-  function travelLink(from, to, mode) {
-    if (!to) return "";
-    const start = from ? `${from.lat},${from.lon}` : destination;
-    return directionsLink(start, `${to.lat},${to.lon}`, mode);
-  }
-
-  function row(time, title, details, transport, cost, place, from, free = false) {
-    const link = place ? `<a target="_blank" rel="noopener" href="${mapLink(place)}">View place ↗</a>` : "";
-    const route = place ? `<a target="_blank" rel="noopener" href="${travelLink(from, place, "walking")}">Walking route ↗</a>` : "";
-    return `
-      <tr class="${free ? "free-row" : ""}">
-        <td>${escapeHTML(time)}</td>
-        <td>
-          <strong class="row-title">${escapeHTML(title)}</strong>
-          <span class="row-description">${escapeHTML(details)}</span>
-          ${link} ${route}
-        </td>
-        <td>${escapeHTML(transport)}</td>
-        <td>${money(cost, "PHP")}</td>
-      </tr>`;
-  }
-
-  function renderDay(schedule) {
-    const { first, second, lunch, dinner } = schedule;
-    const dayRows = [];
-    let total = 0;
-
-    function add(...args) {
-      total += Number(args[4]) || 0;
-      dayRows.push(row(...args));
-    }
-
-    add("7:00–8:00 AM", "Breakfast and preparation",
-      "Have breakfast, refill drinking water, prepare your day bag, sunscreen, identification, and cash.",
-      "Walk from your accommodation if nearby; otherwise ask reception to arrange a local ride.",
-      200, null, null);
-
-    add("8:00–8:45 AM", "Travel to your first stop",
-      first ? `Proceed to ${first.name}. Check the route before leaving and allow extra time for traffic.` : "Ask your accommodation or the local tourism office for a verified attraction.",
-      transportText(destinationLocation, first),
-      120, first, destinationLocation);
-
-    add("8:45–11:00 AM", first ? first.name : "Morning sightseeing",
-      activityDescription(first),
-      first ? "Walk around the attraction. Follow marked paths and visitor instructions." : "Use a locally confirmed transport option.",
-      first ? costForType(first.type) : 0, first, first);
-
-    add("11:00–11:30 AM", "Rest and refreshments",
-      "Take a break, use the restroom, drink water, and review the next stop.",
-      "Walk to a nearby refreshment stop if available.",
-      100, null, first);
-
-    add("11:30 AM–1:00 PM", lunch ? `Lunch at ${lunch.name}` : "Lunch break",
-      lunch ? "Have lunch at this mapped food establishment. Check the menu, operating hours, and current prices before ordering." : "Choose a currently operating restaurant near your location.",
-      lunch ? transportText(first, lunch) : "Walk to a nearby restaurant or ask locally for a recommendation.",
-      300, lunch, first);
-
-    add("1:00–1:45 PM", "Transfer to the afternoon activity",
-      second ? `Travel to ${second.name}. Allow extra time for road conditions and traffic.` : "Keep this time flexible for a nearby activity or a longer rest.",
-      transportText(lunch || first, second),
-      120, second, lunch || first);
-
-    add("1:45–4:00 PM", second ? second.name : "Afternoon exploration",
-      activityDescription(second),
-      second ? "Explore the site at your own pace. Use marked paths and follow local instructions." : "Enjoy a relaxed afternoon or ask the local tourism office for a verified option.",
-      second ? costForType(second.type) : 0, second, second);
-
-    add("4:00–5:30 PM", "Free time and personal break",
-      "Return to your accommodation, relax, freshen up, enjoy the pool if available, shop nearby, or simply rest. This time is intentionally unbooked.",
-      "Walk only where there is a safe pedestrian path. Otherwise arrange a local ride.",
-      0, null, second, true);
-
-    add("5:30–7:00 PM", dinner ? `Dinner at ${dinner.name}` : "Dinner near your accommodation",
-      dinner ? "Enjoy dinner at this mapped establishment. Check its current menu and closing time." : "Choose a restaurant near your accommodation and confirm it is open.",
-      dinner ? transportText(second, dinner) : "Walk if nearby or use a local tricycle.",
-      350, dinner, second);
-
-    add("7:00–9:00 PM", "Evening at your own pace",
-      "Enjoy a safe public area, buy essentials, take a relaxed walk in a well-lit area, or return to your accommodation to rest.",
-      "Use a safe walking route or arrange a return ride. Avoid isolated areas.",
-      100, null, dinner, true);
-
-    return `
+    $("dayList").innerHTML = plan.days.slice(0, input.days).map((day, index) => `
       <article class="day-card">
-        <div class="day-heading">
-          <div class="day-number">${String(schedule.day).padStart(2, "0")}</div>
-          <div><h4>Day ${schedule.day}</h4><p>${schedule.day === 1 ? "Arrival and first discoveries" : "Explore, experience, and enjoy"}</p></div>
-          <span class="day-label">DAILY TOUR GUIDE PLAN</span>
+        <div class="day-header">
+          <h4>${escapeHTML(day.title)}</h4>
+          <span>${day.activities.length} itinerary steps</span>
         </div>
+        <p class="day-intro">${escapeHTML(day.intro)}</p>
         <div class="table-wrap">
-          <table class="itinerary-table">
-            <thead><tr><th>Time</th><th>Activity and tour guide notes</th><th>Transportation / walking instructions</th><th>Estimated cost</th></tr></thead>
-            <tbody>${dayRows.join("")}</tbody>
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Step / Place</th>
+                <th>Tour guide instructions</th>
+                <th>Transportation</th>
+                <th>Duration</th>
+                <th>Estimated cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${day.activities.map((activity) => `
+                <tr>
+                  <td><strong>${escapeHTML(activity[0])}</strong></td>
+                  <td><strong>${escapeHTML(activity[1])}</strong><br>${escapeHTML(activity[2])}</td>
+                  <td>${escapeHTML(activity[3])}</td>
+                  <td>${escapeHTML(activity[4])}</td>
+                  <td>${escapeHTML(activity[5])}</td>
+                  <td>${escapeHTML(activity[6])}</td>
+                </tr>
+              `).join("")}
+            </tbody>
           </table>
         </div>
-        <p class="route-note">Illustrative daily allowance: ${money(total, "PHP")} per person. Walking estimates are based on approximate straight-line distance; use the linked map to confirm the actual pedestrian route.</p>
-      </article>`;
-  }
-
-  function renderStays(stays) {
-    const list = stays.slice(0, 8);
-    const cards = list.map(place => `
-      <article class="recommendation-card">
-        <h4>${escapeHTML(place.name)}</h4>
-        <p>${escapeHTML(place.address || "Address not listed in map data.")}</p>
-        <small>Mapped accommodation listing · Contact the property for current room rates and availability.</small><br>
-        <a href="${mapLink(place)}" target="_blank" rel="noopener">View property location ↗</a>
       </article>
-    `);
-
-    if (!cards.length) {
-      cards.push(`
-        <article class="recommendation-card">
-          <h4>No named accommodation found in map results</h4>
-          <p>Search for hotels and guesthouses in the destination's town center. Compare guest reviews, exact location, cancellation terms, and transport access before booking.</p>
-          <small>Suggested search allowance: PHP 1,200–3,000 per room per night. Not a live quote.</small>
-          <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("hotel " + destination)}" target="_blank" rel="noopener">Search hotels on Google Maps ↗</a>
-        </article>
-      `);
-    }
-
-    $("stayResults").innerHTML = cards.join("");
-  }
-
-  function renderBudget(data) {
-    const rows = [
-      ["Local transportation during the trip", data.days * 240 * data.travelers],
-      ["Accommodation", data.nights * 1800 * data.rooms],
-      ["Food and refreshments", data.days * 850 * data.travelers],
-      ["Attractions and activities", data.days * 350 * data.travelers],
-      ["Other expenses", data.days * 150 * data.travelers]
-    ];
-
-    if (data.origin && data.origin.toLowerCase().includes("quezon city") &&
-        data.destination.toLowerCase().includes("puerto princesa")) {
-      rows.unshift(["Estimated return flights (planning allowance)", 7000 * data.travelers]);
-      rows.push(["Airport and terminal transfers (allowance)", 800 * data.travelers]);
-    } else {
-      rows.unshift(["Origin-to-destination travel", 0]);
-    }
-
-    const subtotal = rows.reduce((sum, item) => sum + item[1], 0);
-    const contingency = Math.round(subtotal * 0.10);
-    const total = subtotal + contingency;
-
-    const currency = data.currency;
-    const converted = amount => {
-      if (currency === "PHP") return amount;
-      const rates = { USD: 0.017, EUR: 0.016, GBP: 0.014, JPY: 2.6, SGD: 0.023 };
-      return amount * (rates[currency] || 1);
-    };
-
-    $("budgetResults").innerHTML = `
-      <div class="table-wrap">
-        <table class="cost-table">
-          <thead><tr><th>Expense category</th><th>Estimated group cost</th></tr></thead>
-          <tbody>
-            ${rows.map(([label, amount]) => `<tr><td>${escapeHTML(label)}</td><td>${money(converted(amount), currency)}</td></tr>`).join("")}
-            <tr><td>Emergency / price-change allowance (10%)</td><td>${money(converted(contingency), currency)}</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="cost-total"><span>ESTIMATED TOTAL FOR ${data.travelers} TRAVELER(S)</span><strong>${money(converted(total), currency)} ${currency}</strong></div>
-    `;
-
-    $("budgetNote").textContent =
-      `Accommodation is estimated at PHP 1,800 per room per night, with ${data.rooms} room(s) for ${data.nights} night(s). Food, local transport, and activity costs are planning allowances, not confirmed quotes. Origin-to-destination fares are not included unless a specific route allowance is shown. Enter your actual travel dates and check provider prices before booking.`;
-
-    data.calculatedTotal = total;
-  }
-
-  function renderOverview(data) {
-    const items = [
-      ["Place of origin", data.origin || "Not provided"],
-      ["Destination", data.destination],
-      ["Duration", `${data.days} days / ${data.nights} nights`],
-      ["Travelers", `${data.travelers} person(s)`],
-      ["Travel date", data.travelDate || "Not specified"],
-      ["Budget entered", data.budget ? money(data.budget, data.currency) : "Suggested estimate"]
-    ];
-
-    $("tripOverview").innerHTML = items.map(([label, value]) => `
-      <div class="overview-item"><small>${escapeHTML(label)}</small><strong>${escapeHTML(value)}</strong></div>
-    `).join("") + `
-      <p class="route-note">Route map: <a href="${directionsLink(data.origin || destination, destination, "driving")}" target="_blank" rel="noopener">Open journey in Google Maps ↗</a></p>
-    `;
-  }
-
-  function renderTips(data) {
-    const tips = [
-      ["Before departure", "Confirm your flight, bus, ferry, or other intercity transport. Check terminal locations and arrival times."],
-      ["Accommodation", "Contact the property directly to confirm room availability, check-in time, exact address, and total price."],
-      ["Transportation", "Confirm tricycle, taxi, jeepney, boat, or shuttle fares before travelling. Use map links to check actual routes."],
-      ["Entrance fees", "Check attraction fees, local environmental fees, permits, and tour requirements before visiting."],
-      ["Budget", "Carry an emergency allowance. Prices can change according to season, demand, and availability."],
-      ["Your travel needs", data.needs === "senior" ? "Allow more rest breaks and confirm walking surfaces, slopes, and seating." :
-        data.needs === "wheelchair" ? "Contact venues to confirm step-free access, accessible toilets, and transport." :
-        data.needs === "family" ? "Check age restrictions, child facilities, and activity safety requirements." :
-        data.needs === "halal" ? "Confirm Halal certification and food preparation directly with restaurants." :
-        data.needs === "dietary" ? "Contact restaurants about ingredients and food preparation before dining." :
-        "Confirm any personal requirements with the attraction, restaurant, or accommodation provider."]
-    ];
-
-    $("travelTips").innerHTML = tips.map(([title, description]) => `
-      <article class="recommendation-card"><h4>${escapeHTML(title)}</h4><p>${escapeHTML(description)}</p></article>
     `).join("");
+
+    $("travelTips").innerHTML = plan.tips.map((tip) =>
+      `<li>${escapeHTML(tip)}</li>`
+    ).join("");
+
+    const costs = plan.costs.map(([label, amount]) => {
+      let adjusted = amount;
+
+      if (label.includes("Accommodation")) adjusted = hotelTotal;
+      if (input.travelers > 1 && !label.includes("Accommodation")) {
+        adjusted = amount * input.travelers;
+      }
+      return [label, adjusted];
+    });
+
+    const adjustedTotal = costs.reduce((sum, item) => sum + item[1], 0);
+
+    $("budgetTable").innerHTML = `
+      <table class="budget-table">
+        <thead><tr><th>Expense category</th><th>Estimated cost</th></tr></thead>
+        <tbody>
+          ${costs.map(([label, amount]) => `
+            <tr><td>${escapeHTML(label)}</td><td>${money(amount)}</td></tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+
+    $("grandTotal").textContent = money(adjustedTotal);
+
+    if (input.budget > 0) {
+      const difference = input.budget - adjustedTotal;
+      $("notice").textContent += difference >= 0
+        ? ` Your entered budget is ${money(input.budget)}. This sample estimate is ${money(difference)} below that budget.`
+        : ` Your entered budget is ${money(input.budget)}. This sample estimate is ${money(Math.abs(difference))} above that budget.`;
+    }
+
+    $("itineraryResult").classList.remove("hidden");
+    $("printButton").onclick = () => window.print();
+    $("itineraryResult").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  tripForm.addEventListener("submit", async event => {
-    event.preventDefault();
+  function money(value) {
+    return new Intl.NumberFormat("en-PH", {
+      style: "currency",
+      currency: "PHP",
+      maximumFractionDigits: 0
+    }).format(value);
+  }
 
-    const current = ++requestId;
-    const data = {
-      origin,
-      destination,
-      days: Math.max(1, Math.min(14, Number($("days").value) || 1)),
-      nights: Math.max(0, (Number($("days").value) || 1) - 1),
-      travelers: Math.max(1, Number($("travelers").value) || 1),
-      budget: Number($("budget").value) || 0,
-      currency: $("currency").value,
-      travelDate: $("travelDate").value,
-      interests: selectedInterests(),
-      needs: $("travelNeeds").value
-    };
-
-    data.rooms = Math.max(1, Math.ceil(data.travelers / 2));
-
-    showLoading("Locating your destination...");
-
-    try {
-      destinationLocation = await geocode(destination);
-      if (current !== requestId) return;
-
-      $("loadingText").textContent = "Finding named attractions, restaurants, and accommodation listings...";
-      places = await searchPlaces(destinationLocation);
-      if (current !== requestId) return;
-
-      $("loadingText").textContent = "Organizing nearby stops and preparing your tour guide schedule...";
-      const plan = buildSchedule(data.days, data.interests, places);
-
-      data.schedules = plan.schedules;
-      data.stays = plan.stays;
-      lastTrip = data;
-
-      $("resultTitle").textContent = `${destination} Travel Itinerary`;
-      $("resultSubtitle").textContent =
-        `${origin ? origin + " → " : ""}${destination} · ${data.days} days · ${data.travelers} traveler(s)`;
-
-      renderOverview(data);
-      $("dayResults").innerHTML = data.schedules.map(renderDay).join("");
-      renderStays(data.stays);
-      renderBudget(data);
-      renderTips(data);
-
-      $("loadingPanel").classList.add("hidden");
-      results.classList.remove("hidden");
-
-      addMessage(
-        `Your ${data.days}-day itinerary for ${destination} is ready. I've organized the mapped places into a daily plan with estimated expenses, transport guidance, free time, and accommodation listings. Please review the estimates before travelling.`,
-        "assistant"
-      );
-
-      results.scrollIntoView({ behavior: "smooth", block: "start" });
-
-    } catch (error) {
-      if (current !== requestId) return;
-      $("loadingPanel").classList.add("hidden");
-      showForm();
-      addMessage(error.message || "I couldn't complete the search. Please try again.", "assistant");
-    }
-  });
+  function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    })[character]);
+  }
 });
